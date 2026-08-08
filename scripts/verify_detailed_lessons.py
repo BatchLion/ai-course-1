@@ -85,6 +85,15 @@ def verify_lesson(item: dict[str, object]) -> dict[str, object]:
     for command in ("python3 solution.py", "python3 -m unittest -q test_solution.py"):
         if command not in readme:
             errors.append(f"contract: README missing command: {command}")
+    if "expected_output.json" not in readme:
+        errors.append("contract: README must explain expected_output.json")
+
+    starter_text = (code_dir / "starter.py").read_text("utf-8")
+    solution_text = (code_dir / "solution.py").read_text("utf-8")
+    if starter_text == solution_text:
+        errors.append("contract: starter.py must differ from solution.py")
+    if not any(marker in starter_text for marker in ("TODO", "NotImplemented", "pass")):
+        errors.append("contract: starter.py needs an explicit unfinished marker")
 
     for name in ("starter.py", "solution.py", "test_solution.py"):
         text = (code_dir / name).read_text("utf-8")
@@ -106,8 +115,8 @@ def verify_lesson(item: dict[str, object]) -> dict[str, object]:
     except (json.JSONDecodeError, OSError) as exc:
         errors.append(f"expected: invalid expected_output.json: {exc}")
         expected = None
-    if not isinstance(expected, dict):
-        errors.append("expected: top-level value must be an object")
+    if not isinstance(expected, dict) or not expected:
+        errors.append("expected: top-level value must be a non-empty object")
 
     if not errors:
         try:
