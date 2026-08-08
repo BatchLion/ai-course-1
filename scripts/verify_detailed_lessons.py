@@ -128,6 +128,20 @@ def verify_lesson(item: dict[str, object]) -> dict[str, object]:
 
     if not errors:
         try:
+            replay = run_command([sys.executable, "solution.py"], code_dir, timeout=10)
+        except subprocess.TimeoutExpired:
+            errors.append("determinism: second run timed out after 10 seconds")
+        else:
+            if replay.returncode:
+                errors.append(
+                    f"determinism: second run exited {replay.returncode}: "
+                    f"{replay.stderr.strip()[:300]}"
+                )
+            elif replay.stdout != run.stdout:
+                errors.append("determinism: two clean runs produced different stdout")
+
+    if not errors:
+        try:
             tests = run_command(
                 [sys.executable, "-m", "unittest", "-q", "test_solution.py"],
                 code_dir,
