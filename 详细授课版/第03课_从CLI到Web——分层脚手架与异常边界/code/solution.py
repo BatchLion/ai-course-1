@@ -1,4 +1,4 @@
-"""第03课：领域错误映射和基于 request_id 的幂等服务。"""
+"""第03课：领域错误、未知异常安全500与 request_id 幂等。"""
 
 from __future__ import annotations
 
@@ -17,29 +17,37 @@ STATUS = {
     "dependency_unavailable": 502,
     "response_invalid": 502,
 }
+SAFE_MESSAGES = {
+    "dependency_unavailable": "上游服务暂不可用",
+    "response_invalid": "上游响应无效",
+}
 
 
-def to_http_error(error: DomainError, request_id: str) -> tuple[int, dict]:
-    status = STATUS.get(error.code, 500)
-    if status == 500:
-        return 500, {
-            "error_code": "internal_error",
-            "message": "服务暂不可用",
+def to_http_error(error: Exception, request_id: str) -> tuple[int, dict]:
+    if isinstance(error, DomainError) and error.code in STATUS:
+        status = STATUS[error.code]
+        message = error.public_message if status == 400 else SAFE_MESSAGES[error.code]
+        return status, {
+            "error_code": error.code,
+            "message": message,
             "request_id": request_id,
         }
-    return status, {
-        "error_code": error.code,
-        "message": error.public_message,
+    return 500, {
+        "error_code": "internal_error",
+        "message": "服务暂不可用",
         "request_id": request_id,
     }
 
 
 class MockAssistant:
-    def __init__(self) -> None:
+    def __init__(self, failure: Exception | None = None) -> None:
         self.call_count = 0
+        self.failure = failure
 
     def generate(self, text: str) -> dict:
         self.call_count += 1
+        if self.failure is not None:
+            raise self.failure
         return {"answer": f"已受理：{text}", "status": "accepted"}
 
 
@@ -68,7 +76,7 @@ def handle_request(service: AssistantService, request_id: str, text: str) -> tup
             "request_id": request_id,
             "result": result,
         }
-    except DomainError as exc:
+    except Exception as exc:
         return to_http_error(exc, request_id)
 
 

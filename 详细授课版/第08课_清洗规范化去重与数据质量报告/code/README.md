@@ -1,25 +1,25 @@
-# 第08课配套代码：清洗、质量报告与去重
+# 第08课配套代码：清洗、血缘、质量门与去重
 
-本实验把 Unicode/空白清洗、异常缩减检测和内容去重放在一个可复算流水线中。原始 source_uri 不被覆盖，重复项仍能追溯到首个文档。
+本实验区分源证据与清洗产物：original_text 和 source_content_hash 保持不变，clean_text 与 clean_content_hash 表达规范化结果。异常记录不会覆盖原文，也不会默认进入后续索引。
 
 ## 运行与测试
 
     python3 solution.py
     python3 -m unittest -q test_solution.py
 
-输出包含三条文档记录，并与 expected_output.json 完全一致。
+输出包含三条可对账记录，并与 expected_output.json 完全一致。
 
 ## 观察点
 
-- NFKC 统一兼容字符，标点语义和段落边界仍然保留。
+- source_content_hash 始终是原文UTF-8字节哈希；clean_content_hash 只表示清洗结果。
 - clean(clean(text)) 与 clean(text) 相等。
-- 清洗后缩减超过60%只标 quality_flag，不伪装为正常数据。
-- duplicate_of 和 duplicate_source_uri 保留原来源映射。
+- 清洗为空或长度缩减超过60%时，quality_rules记录规则且 admitted=false。
+- 只有通过质量门的首个文档才能成为重复项canonical。
 
 ## 故障注入
 
-向文本加入大量控制字符可触发 excessive_shrink；传入非字符串会抛 TypeError；把全角/半角空格版本作为两份文档，可验证清洗后去重。
+向文本加入大量控制字符会命中 length_reduction_gt_60_percent；输出仍保留原文和双哈希，但该文档不得进入准入集，也不能成为其他文档的duplicate_of目标。
 
 ## 与讲义和实验的对应
 
-对应“规范化边界、幂等、质量门与可追溯去重”。guided lab 的幂等断言、60%阈值和 duplicate_of 映射均成为机器测试，而非口头检查。
+对应“幂等清洗、原文血缘、异常报告和质量门”。异常项含doc_id、比例、规则、源位置与源哈希，重复映射保留canonical source_uri。

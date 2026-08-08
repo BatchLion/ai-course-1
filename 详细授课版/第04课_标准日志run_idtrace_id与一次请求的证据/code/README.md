@@ -1,25 +1,25 @@
-# 第04课配套代码：Trace、Span 与递归脱敏
+# 第04课配套代码：四 Span JSONL 与默认脱敏
 
-本实验生成两条可序列化为 JSONL 的观测事件：请求根 span 与 parser.validate 子 span。为保证黄金输出稳定，示例显式传入耗时；生产环境可在边界用 perf_counter 采集后仍调用同一 make_event。
+本实验生成 request、llm、parser、response 四个 span。为满足课程包统一 stdout 合同，solution.py 输出一个 JSON 对象，其中 jsonl_lines 的每个字符串都是可独立解析的一条 JSONL 事件。
 
 ## 运行与测试
 
     python3 solution.py
     python3 -m unittest -q test_solution.py
 
-solution.py 输出一个包含 events 的 JSON 对象，与 expected_output.json 完全一致。
+默认输出使用注入的固定时间与耗时，因此与 expected_output.json 完全一致；生产边界可改为真实墙钟和 perf_counter。
 
 ## 观察点
 
-- root 与 parser 使用同一 trace_id，不同 span_id。
-- 子 span 的 parent_span_id 指向请求 span。
-- safe 递归脱敏嵌套列表和字典，键比较大小写不敏感。
-- 验证失败只记录 schema_error_count，不记录原始模型响应。
+- 四个 span 共用 trace_id，span_id 唯一，子 span 指向请求根 span。
+- 每条事件包含 timestamp、duration_ms、status 与结构化 attributes。
+- phone、email、authorization、api_key 在任意嵌套深度变为 ***。
+- prompt、raw_response、message 等禁止原文字段统一变为 [omitted]。
 
 ## 故障注入
 
-把 trace_id 改为空、status 改为 success 或 duration_ms 改成负数，均应显式失败。向任意深度嵌入 phone、email、authorization 或 api_key，序列化结果中都只能出现 ***。
+Mock 的 Prompt、解析错误原文、手机号、假 API Key 和响应错误详情都被放入输入 fixture；最终四条 JSONL 全文中均不得出现这些值。空 ID、非法状态和负耗时会显式失败。
 
 ## 与讲义和实验的对应
 
-对应“日志是事件不是散文、trace/span 关联、耗时语义与默认脱敏”。guided lab 的 parser.validate span 已完整落地，测试还断言错误原文和敏感值无法出现在日志证据中。
+对应“结构化事件、trace/span 证据链、耗时语义与日志边界脱敏”。parser 失败只记录 schema_error_count，response 仍留下安全502事件。

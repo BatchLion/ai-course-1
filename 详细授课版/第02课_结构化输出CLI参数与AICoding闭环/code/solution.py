@@ -1,8 +1,13 @@
-"""第02课：模型 JSON 先验证，再由同一业务对象渲染两种 CLI 格式。"""
+"""第02课：结构化校验、真实 CLI 参数和原子输出。"""
 
 from __future__ import annotations
 
+import argparse
 import json
+import os
+import sys
+import tempfile
+from pathlib import Path
 
 
 REQUIRED = {"answer": str, "evidence": list, "confidence_flag": str}
@@ -49,22 +54,63 @@ class MockModel:
         return self.raw
 
 
-def run_once(model: MockModel) -> dict:
+def run_once(model: MockModel, output_format: str) -> dict:
     reply = parse_reply(model.generate())
     return {
-        "json": render_reply(reply, "json"),
+        "format": output_format,
         "model_calls": model.call_count,
-        "text": render_reply(reply, "text"),
+        "payload": render_reply(reply, output_format),
     }
 
 
-def main() -> None:
+def write_atomic(path: Path, content: str) -> None:
+    path = Path(path)
+    descriptor, temporary_name = tempfile.mkstemp(
+        dir=path.parent,
+        prefix=f".{path.name}.",
+        suffix=".tmp",
+        text=True,
+    )
+    temporary = Path(temporary_name)
+    try:
+        with os.fdopen(descriptor, "w", encoding="utf-8") as stream:
+            stream.write(content)
+            stream.write("\n")
+        os.replace(temporary, path)
+    finally:
+        if temporary.exists():
+            temporary.unlink()
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(prog="lesson02")
+    parser.add_argument("--format", choices=("json", "text"), default="json")
+    parser.add_argument("--output", type=Path)
+    return parser
+
+
+def default_model() -> MockModel:
     raw = json.dumps(
         {"answer": "需要订单号", "evidence": ["退款规则第2条"], "confidence_flag": "high"},
         ensure_ascii=False,
     )
-    print(json.dumps(run_once(MockModel(raw)), ensure_ascii=False, sort_keys=True, separators=(",", ":")))
+    return MockModel(raw)
+
+
+def main(argv: list[str] | None = None, model: MockModel | None = None) -> int:
+    args = build_parser().parse_args(argv)
+    active_model = model or default_model()
+    try:
+        envelope = run_once(active_model, args.format)
+    except ValueError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    serialized = json.dumps(envelope, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    if args.output is not None:
+        write_atomic(args.output, serialized)
+    print(serialized)
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

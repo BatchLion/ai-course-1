@@ -1,1 +1,1 @@
-{"json":{"answer":"需要订单号","confidence_flag":"high","evidence":["退款规则第2条"]},"model_calls":1,"text":"答案：需要订单号｜证据：退款规则第2条｜置信标记：high"}
+{"format":"json","model_calls":1,"payload":{"answer":"需要订单号","confidence_flag":"high","evidence":["退款规则第2条"]}}

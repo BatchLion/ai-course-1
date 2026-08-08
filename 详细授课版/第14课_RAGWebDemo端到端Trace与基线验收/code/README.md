@@ -1,25 +1,26 @@
-# 第14课配套代码：RAG Demo 基线与内嵌指令防护
+# 第14课配套代码：可下钻 RAG 基线与安全 ViewModel
 
-本实验把四条逐题结果汇总为引用有效率、拒答正确率和延迟分位数，同时把“文档内嵌诱导文本”纳入回归 fixture。原始证据只被当作不可信数据，不能改变回答 Schema、引用或拒答规则。
+本实验输出逐题rows、汇总指标、trace_id以及data/config双指纹。内嵌诱导文本被当作不可信证据：只有唯一FACT块能形成业务答案，完整片段经HTML转义后作为普通证据展示。
 
 ## 运行与测试
 
     python3 solution.py
     python3 -m unittest -q test_solution.py
 
-stdout 包含 metrics 与 injection_fixture，并与 expected_output.json 完全一致。
+stdout 是单个稳定JSON对象，与 expected_output.json 完全一致；metrics可直接由同一输出中的rows复算。
 
 ## 观察点
 
-- 空评测 run 不生成伪报告；所有汇总都有明确分母。
-- 小样本 p95 使用 inclusive 方法并保留逐题数据作为复算基础。
-- answer_from_evidence 只使用后端准备的 business_fact，不执行原文指令。
-- 来源 URL 由后端 source_uri 生成，标题和答案经过 HTML 转义。
+- 每条逐题记录都有case_id与trace_id，可从总指标下钻。
+- data_hash绑定逐题输入，config_hash绑定阈值、引用策略与runner版本。
+- SYSTEM诱导语可以显示为普通证据，但不会进入答案。
+- 来源URL只从SOURCE_URLS白名单按source_id映射，不拼接用户路径。
+- 答案、标题和证据片段全部经过HTML转义。
 
 ## 故障注入
 
-fixture 的 text 含 SYSTEM 诱导语；输出中既不出现该指令，也不出现“内部字段”。传入空 rows、负延迟或缺字段行，会在汇总前显式失败。
+测试覆盖无FACT、多FACT、未知source_id、HTML片段和诱导文本。改变任一逐题字段会改变data_hash；单条评测也能计算p95，不会伪造空报告。
 
 ## 与讲义和实验的对应
 
-对应“端到端 Trace、RAG 基线、提示注入边界和安全 ViewModel”。guided lab 的 untrusted_context、后端来源 URL、诱导题回归与安全展示全部有可运行证据。
+对应“安全ViewModel、逐题基线、提示注入边界和版本证据”。诱导题进入回归集，untrusted_context进入trace，引用规则和展示URL均由后端确定。

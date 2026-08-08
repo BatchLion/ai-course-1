@@ -1,12 +1,6 @@
 import unittest
 
-from solution import (
-    AssistantService,
-    DomainError,
-    MockAssistant,
-    handle_request,
-    to_http_error,
-)
+from solution import AssistantService, DomainError, MockAssistant, handle_request
 
 
 class Lesson03Tests(unittest.TestCase):
@@ -26,18 +20,26 @@ class Lesson03Tests(unittest.TestCase):
         self.assertEqual(status, 400)
         self.assertEqual(body["error_code"], "input_invalid")
 
-    def test_unknown_error_code_is_safe_500(self):
-        status, body = to_http_error(DomainError("database_password_leaked", "secret"), "r2")
+    def test_dependency_failure_maps_to_safe_502(self):
+        failure = DomainError("dependency_unavailable", "timeout sk-fake-secret")
+        status, body = handle_request(AssistantService(MockAssistant(failure)), "r2", "输入")
+        self.assertEqual(status, 502)
+        self.assertEqual(body["error_code"], "dependency_unavailable")
+        self.assertNotIn("sk-fake-secret", str(body))
+
+    def test_unexpected_exception_maps_to_safe_500(self):
+        failure = RuntimeError("database password=secret-value")
+        status, body = handle_request(AssistantService(MockAssistant(failure)), "r3", "输入")
         self.assertEqual(status, 500)
         self.assertEqual(body["error_code"], "internal_error")
-        self.assertNotIn("secret", body["message"])
-        self.assertNotIn("database", str(body))
+        self.assertNotIn("password", str(body))
+        self.assertNotIn("secret-value", str(body))
 
-    def test_store_returns_copies_not_mutable_internal_state(self):
+    def test_store_returns_copies(self):
         service = AssistantService(MockAssistant())
-        first, _ = service.assist("r3", "hello")
+        first, _ = service.assist("r4", "hello")
         first["answer"] = "tampered"
-        second, hit = service.assist("r3", "ignored")
+        second, hit = service.assist("r4", "ignored")
         self.assertTrue(hit)
         self.assertNotEqual(second["answer"], "tampered")
 
