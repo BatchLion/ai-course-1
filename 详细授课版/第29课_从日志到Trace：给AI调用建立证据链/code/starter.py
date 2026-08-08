@@ -1,6 +1,8 @@
-"""第29课起步代码：补全上下文传播、闭合事件和脱敏。"""
+"""第29课起步代码：补全 Span 上下文管理器和旁路遥测。"""
 
+from contextlib import contextmanager
 from dataclasses import dataclass
+from typing import Iterator
 
 
 @dataclass(frozen=True)
@@ -9,15 +11,17 @@ class TraceContext:
     span_id: str
 
 
-def input_summary(text: str) -> dict[str, object]:
-    """TODO：返回字符数和 SHA-256 前12位，禁止返回原文。"""
+def safe_emit(writer, event: dict[str, object], diagnostics: list[str]) -> None:
+    """TODO：writer 失败只写低敏诊断，不抛出并覆盖业务控制流。"""
     raise NotImplementedError
 
 
-def run_chain(*, fail_retriever: bool = False) -> dict[str, object]:
-    """TODO：保证成功和异常路径都写 start/end，并传播同一 trace_id。"""
+@contextmanager
+def span(writer, parent: TraceContext | None, name: str) -> Iterator[TraceContext]:
+    """TODO：start/end 使用同一 Span；except 继续抛出；finally 必须闭合。"""
     raise NotImplementedError
+    yield TraceContext("trace-todo", "span-todo")
 
 
 if __name__ == "__main__":
-    raise SystemExit("请先完成 input_summary 与 run_chain；再运行 test_solution.py 对照验证。")
+    raise SystemExit("完成 safe_emit 与 span 后运行 test_solution.py。")

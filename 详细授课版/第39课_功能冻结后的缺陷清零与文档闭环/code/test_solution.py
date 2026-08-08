@@ -1,43 +1,72 @@
-import os
 import tempfile
 import unittest
 from pathlib import Path
 
-from solution import build_manifest, validate_manifest
+from solution import REQUIRED_ARTIFACTS, build_manifest, validate_manifest
 
 
-class FinalManifestTests(unittest.TestCase):
-    def test_success_validates_unchanged_non_empty_files(self) -> None:
+def write_package(root: Path) -> None:
+    contents = {
+        "README.md": "# Runbook\n[Architecture](docs/architecture.md)\n",
+        "docs/architecture.md": "# Architecture\n[Operations](operations.md)\n",
+        "docs/limitations.md": "# Limitations\nOffline only.\n",
+        "docs/operations.md": "# Operations\nRun checks.\n",
+        "evidence/quality.json": '{"passed":true}\n',
+        "evidence/security.json": '{"passed":true}\n',
+    }
+    for relative, content in contents.items():
+        path = root / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(content, encoding="utf-8")
+
+
+class FinalPackageTests(unittest.TestCase):
+    def test_success_requires_complete_role_and_path_contract(self) -> None:
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
-            (root / "README.md").write_text("runbook", encoding="utf-8")
-            manifest = build_manifest(root, ["README.md"], version="v1.0.0")
+            write_package(root)
+            manifest = build_manifest(root, version="v1.0.0")
             self.assertEqual(validate_manifest(root, manifest), [])
+            self.assertEqual(
+                {entry["role"]: entry["path"] for entry in manifest["files"]},
+                REQUIRED_ARTIFACTS,
+            )
 
-    def test_failure_detects_content_change(self) -> None:
+    def test_failure_detects_missing_required_role_and_unlisted_file(self) -> None:
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
-            path = root / "report.json"
-            path.write_text('{"ok":true}', encoding="utf-8")
-            manifest = build_manifest(root, ["report.json"], version="v1.0.0")
-            path.write_text('{"ok":false}', encoding="utf-8")
+            write_package(root)
+            manifest = build_manifest(root, version="v1.0.0")
+            manifest["files"] = [e for e in manifest["files"] if e["role"] != "security_evidence"]
             errors = validate_manifest(root, manifest)
-            self.assertIn("digest_mismatch:report.json", errors)
+            self.assertIn("missing_role:security_evidence", errors)
+            self.assertIn("unlisted_file:evidence/security.json", errors)
 
-    def test_engineering_invariant_rejects_traversal_and_symlink(self) -> None:
+    def test_security_invariant_rejects_secret_environment_and_cache_files(self) -> None:
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
-            outside = root.parent / f"{root.name}-outside.txt"
-            outside.write_text("outside", encoding="utf-8")
-            try:
-                link = root / "linked.txt"
-                os.symlink(outside, link)
-                manifest = {"schema": "final-manifest.v1", "version": "v1.0.0", "files": [{"path": "linked.txt", "size": 7, "sha256": "0" * 64}]}
-                self.assertIn("symlink_or_escape:linked.txt", validate_manifest(root, manifest))
-                traversal = {"schema": "final-manifest.v1", "version": "v1.0.0", "files": [{"path": "../outside.txt", "size": 1, "sha256": "0" * 64}]}
-                self.assertIn("unsafe_path:../outside.txt", validate_manifest(root, traversal))
-            finally:
-                outside.unlink(missing_ok=True)
+            write_package(root)
+            manifest = build_manifest(root, version="v1.0.0")
+            (root / ".env").write_text("API_KEY=TEST_VALUE\n", encoding="utf-8")
+            cache = root / "__pycache__" / "state.pyc"
+            cache.parent.mkdir()
+            cache.write_bytes(b"compiled")
+            errors = validate_manifest(root, manifest)
+            self.assertIn("cache_or_environment_file:.env", errors)
+            self.assertIn("sensitive_content:.env", errors)
+            self.assertIn("cache_or_environment_file:__pycache__/state.pyc", errors)
+            self.assertIn("unlisted_file:.env", errors)
+
+    def test_engineering_invariant_checks_links_and_file_digest(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            write_package(root)
+            manifest = build_manifest(root, version="v1.0.0")
+            readme = root / "README.md"
+            readme.write_text("# Runbook\n[Missing](docs/missing.md)\n", encoding="utf-8")
+            errors = validate_manifest(root, manifest)
+            self.assertIn("broken_link:README.md->docs/missing.md", errors)
+            self.assertIn("digest_mismatch:README.md", errors)
 
 
 if __name__ == "__main__":

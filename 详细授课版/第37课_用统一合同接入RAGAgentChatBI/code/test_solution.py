@@ -1,7 +1,7 @@
 import json
 import unittest
 
-from solution import ModuleRegistry, build_registry
+from solution import ErrorCode, ModuleError, ModuleRegistry, build_registry
 
 
 class ModuleIntegrationTests(unittest.TestCase):
@@ -14,23 +14,32 @@ class ModuleIntegrationTests(unittest.TestCase):
             self.assertIsInstance(result.citations, list)
             self.assertEqual(result.trace_id, f"t-{name}")
 
-    def test_failure_isolated_and_does_not_leak_connection_string(self) -> None:
+    def test_generic_failure_is_isolated_and_low_sensitive(self) -> None:
         registry = build_registry()
         failure = registry.invoke("chatbi", {"force_error": True}, trace_id="t-fail")
         healthy = registry.invoke("rag", {}, trace_id="t-ok")
-        payload = json.dumps(failure.to_dict())
-        self.assertEqual(failure.error_code, "MODULE_FAILED")
+        self.assertEqual(failure.error_code, ErrorCode.MODULE_FAILED)
         self.assertEqual(healthy.status, "success")
-        self.assertNotIn("TEST_SECRET_DO_NOT_USE", payload)
-        self.assertNotIn("/workspace", payload)
+        self.assertNotIn("private connection", json.dumps(failure.to_dict()))
 
-    def test_engineering_invariant_rejects_duplicate_and_unknown_modules(self) -> None:
+    def test_illegal_module_error_code_is_never_returned(self) -> None:
+        registry = ModuleRegistry()
+
+        def bad(payload):
+            raise ModuleError("TEST_SECRET_DO_NOT_USE")
+
+        registry.register("bad", bad)
+        result = registry.invoke("bad", {}, trace_id="t-bad")
+        self.assertEqual(result.error_code, ErrorCode.MODULE_FAILED)
+        self.assertNotIn("TEST_SECRET_DO_NOT_USE", json.dumps(result.to_dict()))
+
+    def test_duplicate_and_unknown_modules_follow_contract(self) -> None:
         registry = ModuleRegistry()
         registry.register("x", lambda payload: ({}, []))
         with self.assertRaisesRegex(ValueError, "duplicate"):
             registry.register("x", lambda payload: ({}, []))
         unknown = registry.invoke("missing", {}, trace_id="t-missing")
-        self.assertEqual(unknown.error_code, "UNKNOWN_MODULE")
+        self.assertEqual(unknown.error_code, ErrorCode.UNKNOWN_MODULE)
         self.assertEqual(unknown.trace_id, "t-missing")
 
 

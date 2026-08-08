@@ -1,31 +1,35 @@
 import json
 import unittest
 
-from solution import input_summary, run_chain
+from solution import FailingWriter, run_chain, spans_are_closed
 
 
 class TraceHarnessTests(unittest.TestCase):
-    def test_success_closes_every_span(self) -> None:
-        run = run_chain()
-        starts = {e["span_id"] for e in run["events"] if e["event"] == "start"}
-        ends = {e["span_id"] for e in run["events"] if e["event"] == "end"}
-        self.assertEqual(starts, ends)
-        self.assertTrue(all(e.get("status") == "success" for e in run["events"] if e["event"] == "end"))
+    def test_success_and_timeout_close_every_started_span(self) -> None:
+        success = run_chain()
+        timeout = run_chain(fail_component="retriever")
+        self.assertTrue(spans_are_closed(success["events"]))
+        self.assertTrue(spans_are_closed(timeout["events"]))
+        self.assertEqual(timeout["result"], "fallback_required")
 
-    def test_timeout_closes_root_and_preserves_error_type(self) -> None:
-        run = run_chain(fail_retriever=True)
-        end_events = [e for e in run["events"] if e["event"] == "end"]
-        self.assertEqual(run["result"], "fallback_required")
-        self.assertEqual(end_events[-1]["name"], "request")
-        self.assertEqual(end_events[-1]["error_type"], "TimeoutError")
+    def test_unexpected_component_exception_still_closes_root(self) -> None:
+        run = run_chain(fail_component="generator")
+        self.assertTrue(spans_are_closed(run["events"]))
+        error_spans = [e["name"] for e in run["events"] if e["event"] == "end" and e["status"] == "error"]
+        self.assertEqual(error_spans, ["generator", "request"])
 
-    def test_engineering_invariants_keep_one_trace_and_no_secret(self) -> None:
-        run = run_chain(fail_retriever=True)
+    def test_writer_failure_does_not_change_business_result(self) -> None:
+        run = run_chain(writer=FailingWriter())
+        self.assertEqual(run["result"], "answer_ready")
+        self.assertEqual(len(run["events"]), 0)
+        self.assertEqual(len(run["diagnostics"]), 8)
+        self.assertTrue(all(item == "telemetry_write_failed:OSError" for item in run["diagnostics"]))
+
+    def test_secret_is_absent_from_failure_trace_and_diagnostics(self) -> None:
+        run = run_chain(fail_component="retriever")
         serialized = json.dumps(run, ensure_ascii=False)
-        self.assertEqual(len({e["trace_id"] for e in run["events"]}), 1)
         self.assertNotIn("sk-test-DO-NOT-LOG", serialized)
         self.assertNotIn("api_key", serialized)
-        self.assertNotIn("text", input_summary("secret text"))
 
 
 if __name__ == "__main__":

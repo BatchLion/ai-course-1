@@ -1,17 +1,17 @@
-"""第33课起步代码：为终态和工具轨迹编写确定性断言。"""
+"""第33课起步代码：实现结果、尝试、恢复和证据四类断言。"""
 
 from typing import Any
 
 
-def evaluate_agent_case(case: dict[str, Any], events: list[dict[str, Any]]) -> dict[str, Any]:
-    """TODO：检查关联键、最大步数、禁止工具、参数 Schema 和唯一终态。"""
+def validate_tool_event(event: dict[str, Any], expected_attempt: int) -> None:
+    """TODO：校验工具、参数、attempt、outcome 与关联键。"""
     raise NotImplementedError
 
 
-def make_event(case_id: str, trace_id: str, event_type: str, **fields: Any) -> dict[str, Any]:
-    """TODO：统一所有事件的 case_id/trace_id/type。"""
+def evaluate_agent_case(case: dict[str, Any], events: list[dict[str, Any]]) -> dict[str, Any]:
+    """TODO：检查恢复上限、最终答案/拒答、唯一终态和安全 evidence_ref。"""
     raise NotImplementedError
 
 
 if __name__ == "__main__":
-    raise SystemExit("完成轨迹断言后运行 test_solution.py。")
+    raise SystemExit("完成轨迹与结果断言后运行 test_solution.py。")

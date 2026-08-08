@@ -1,45 +1,48 @@
-# 第40课配套代码：答辩 Demo Ladder 与 fallback
+# 第40课配套代码：可验证 Demo Ladder 与 fallback
 
-本示例把现场演示的切换规则写成可测试代码。真实 provider 超时或失败会保留 `LIVE_TIMEOUT/LIVE_FAILED` 和非零退出码，同时给出同 `case_id`、同 timeout 的安全 Mock 命令；程序不会自动把 fallback 冒充为真实成功。
+本示例会真实启动离线本地 provider 子进程，由父进程实施超时。`real + timeout` 子进程会挂起，到阈值后被监督器终止并返回非零 `LIVE_TIMEOUT`；随后使用同 `case_id`、同 timeout 的 Mock 命令恢复。Mock 会在另一个子进程中真实执行，不是主进程的静态输出。
 
 ## 文件
 
-- `starter.py`：fallback 命令与运行状态 TODO。
-- `solution.py`：默认演示真实超时→同 Episode Mock 恢复，并提供可选 CLI。
-- `test_solution.py`：覆盖 Mock 成功披露、真实超时、参数边界与真实失败不掩盖。
-- `expected_output.json`：答辩演示的固定证据摘要。
+- `starter.py`：保留命令构建、可执行 fallback 与监督逻辑 TODO。
+- `solution.py`：同时充当监督器、CLI 和隐藏本地 provider worker。
+- `test_solution.py`：覆盖 Mock 成功、真实超时、provider 非零失败，以及不同 cwd 的 fallback。
+- `expected_output.json`：默认 showcase 的稳定 JSON 黄金输出；不写入机器依赖的绝对路径。
 
-## 运行与验证
+## 运行与测试
 
 ```bash
 python3 solution.py
 python3 -m unittest -q test_solution.py
+```
+
+默认输出中，`live_timeout.status` 应为 `LIVE_TIMEOUT`、退出语义为 2；`fallback.resolvable` 与 `fallback.same_timeout` 应为 `true`；从无关临时目录执行的恢复结果应明确标注 `MOCK_SUCCESS`。对比 `expected_output.json`：
+
+```bash
 python3 -c 'import json,subprocess; assert json.loads(subprocess.check_output(["python3","solution.py"])) == json.load(open("expected_output.json")); print("OUTPUT_OK")'
 ```
 
-还可以分别演示两个层级：
+也可分别观察层级（第一条预期退出码 2）：
 
 ```bash
-python3 solution.py --case faq-07 --provider real --timeout 10 --simulate timeout
-python3 solution.py --case faq-07 --provider mock --timeout 10 --simulate success
+python3 solution.py --case faq-07 --provider real --timeout 0.4 --simulate timeout
+python3 solution.py --case faq-07 --provider mock --timeout 0.4 --simulate success
 ```
-
-第一条明确返回退出码 2；第二条明确标注 `MOCK_SUCCESS`。所有 provider 都是本地模拟，不访问网络，也不实际等待十秒。
 
 ## 故障注入
 
-- `--simulate timeout`：触发预设切换阈值。
-- `--simulate failure`：保留真实失败与非零退出码。
-- `--timeout 0`：返回参数错误，避免无限或无效等待。
-- 修改 fallback 的 `case_id`，同 Episode 测试应失败。
+- `--simulate timeout`：本地 worker 真实等待 1.5 秒，监督器在设定阈值终止它。
+- `--simulate failure`：worker 真实返回 3，父进程保留 `LIVE_FAILED/PROVIDER_FAILED`。
+- 将 timeout 改为小于 0.05 或大于 60，触发参数契约。
+- 把 fallback 脚本改成相对路径，“不同 cwd”回归测试会失败。
 
-## 对应讲义知识点
+## 讲义对应点
 
-1. 默认 showcase 只展示两条最强工程证据，对应“八分钟证据叙事”。
-2. `run_demo/fallback_command`：Demo Ladder 与预设故障切换。
-3. `evidence_ref` 让演示主张回连冻结 Episode，可进一步用于简历数字复核。
-4. 状态标签和非零退出码体现诚实归因：未知/失败不冒充当前能力。
+1. `subprocess.run(..., timeout=...)` 是“超出预定阈值即切换”的可执行证据，不是预写的状态。
+2. fallback 固定为同 case、同 timeout、Mock provider，并使用当前解释器与已解析脚本路径，对应同 Episode 证据链不断。
+3. `LIVE_TIMEOUT/LIVE_FAILED` 与非零退出码仍被保留，Mock 另标 `MOCK_SUCCESS`，不把降级伪装为实时能力。
+4. `evidence_ref` 绑定同 case 的冻结 Episode，供答辩后打开 Trace/质量证据。
 
-## 答辩使用方式
+## 重要边界
 
-课前把真实输入、Mock Episode、Trace 与质量报告冻结为同一 `case_id`。现场超过阈值立即说明“真实 provider 超时，现切到同任务 Mock”，复制建议命令恢复叙事；答辩后再基于 Trace 排障，不在台上无限重试。
+本课故意只用本地子进程，不访问真实供应商、不产生成本。在真实系统中，provider 适配器还必须有连接/读取超时、取消传播、有界重试、审计记录和秘密管理；答辩时不在台上无限重试。

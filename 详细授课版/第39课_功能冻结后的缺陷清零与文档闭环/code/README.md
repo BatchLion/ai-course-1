@@ -1,38 +1,41 @@
-# 第39课配套代码：最终制品清单与文档闭环
+# 第39课配套代码：功能冻结后的文档闭环
 
-本示例在临时目录中构造一个最小最终包，生成 `final-manifest.v1`，然后复核每个条目是根目录内的安全普通文件、存在、非空、无符号链接，并且大小与 SHA-256 未变化。它随后篡改安全报告，证明门会阻断。
+本示例不只检查“manifest 里列出的文件是否存在”，还把最终包的 Definition of Done 变成可执行契约：六个必需文档/证据角色各有固定相对路径，包内不得有未列文件、秘密、个人路径、环境文件、缓存、符号链接或断链，且文件大小与 SHA-256 必须与清单一致。
 
 ## 文件
 
-- `starter.py`：路径、manifest 构建与最终复核 TODO。
-- `solution.py`：真实临时文件、摘要校验、内容变化和路径穿越故障注入。
-- `test_solution.py`：覆盖未修改成功、内容变化、符号链接和 `..`。
-- `expected_output.json`：稳定 FINAL_OK/阻断摘要。
+- `starter.py`：保留必需角色/路径契约，由学员实现 TODO。
+- `solution.py`：真实创建临时文档包，构建并复核 `final-manifest.v2`。
+- `test_solution.py`：覆盖完整包、缺角色、秘密/缓存、内容变化和断链。
+- `expected_output.json`：`solution.py` 的稳定黄金输出，用于离线比对。
 
-## 运行与验证
+## 运行与测试
 
 ```bash
 python3 solution.py
 python3 -m unittest -q test_solution.py
+```
+
+预期 `initial_status` 为 `FINAL_OK`，并有 6 个 manifest 条目。移除安全证据角色后，同时报告 `missing_role` 和实际文件未列入；注入缓存后，同时报告禁止缓存与未列文件。还可用下列命令对比黄金文件：
+
+```bash
 python3 -c 'import json,subprocess; assert json.loads(subprocess.check_output(["python3","solution.py"])) == json.load(open("expected_output.json")); print("OUTPUT_OK")'
 ```
 
-初始包应为 `FINAL_OK`；修改安全报告后出现摘要/大小不匹配；`../outside.txt` 被判定为不安全路径。
-
 ## 故障注入
 
-- 修改、清空或删除 manifest 中的文件。
-- 用符号链接替换安全报告，或让任一父目录成为符号链接。
-- 在 manifest 中加入绝对路径、反斜杠或 `..`。
-- 复制旧 manifest 到新版本，观察版本/摘要绑定问题。
+- 从 manifest 删除 `security_evidence`，证明“文件还在”不能代替角色完整性。
+- 添加 `.env`、`__pycache__` 或未列文件，证明压缩成功不等于可交付。
+- 在文档中放入测试秘密或个人文件 URL，触发内容扫描。
+- 修改 README 中的相对链接，同时看到断链与摘要不一致。
 
-## 对应讲义知识点
+## 讲义对应点
 
-1. 本课代码位于功能冻结后的验收阶段，不增加业务功能。
-2. README、安全报告等条目体现面向读者任务的文档 DoD。
-3. `validate_manifest` 把“存在、非空、安全路径、摘要一致”变成可执行 Definition of Done。
-4. manifest 与版本字段形成可审计最终制品清单。
+1. “面向读者任务的文档分层”落在 runbook、架构、运维、限制、质量证据和安全证据六个必需角色。
+2. “可执行 DoD”由 `validate_manifest` 的角色、路径、完整性、隐私和链接检查实现。
+3. “最终制品可审计”由版本、每文件大小与 SHA-256 实现；摘要是一致性证据，不是来源签名。
+4. 工作坊中的“非作者干净环境验收”应在解压后再执行同一检查器，不依赖作者本机缓存。
 
 ## 重要边界
 
-摘要只能证明“与生成 manifest 时的字节一致”，不是数字签名，也不能证明内容真实正确。正式交付还应将 manifest 绑定到受保护 tag/发布证明，并由非作者按 README 在干净环境复验五类读者任务。
+示例只检查包内文件和本地相对链接，不访问网络。外部资料应在发布流程中另做可用性和归档检查；manifest 还应在真实仓库中绑定受保护 tag。

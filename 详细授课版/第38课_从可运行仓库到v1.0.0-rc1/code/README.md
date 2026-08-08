@@ -1,13 +1,13 @@
-# 第38课配套代码：v1.0.0-rc1 可阻断发布门
+# 第38课配套代码：真实 RC 发布门
 
-本示例把“测试、质量、安全都通过才发布”写成真正的控制流：任何门失败或超时都返回非零、制品为空且打包器调用次数为零；全部通过后才生成带版本、大小与 SHA-256 的 manifest。
+本示例不再接收调用方预填的“全部通过”。`run_gate` 用固定参数数组执行真实本地子进程并实施 timeout；doctor、tests、quality、security、secrets、links 六门缺一不可。全部通过后，打包器还会检查安全路径、秘密、非空内容、manifest 摘要和 tag/version 绑定。
 
 ## 文件
 
-- `starter.py`：Gate、打包与 fail-closed 编排骨架。
-- `solution.py`：一次 blocked、一次 released 的确定性演练。
-- `test_solution.py`：覆盖全门成功、失败/超时不打包、打包失败状态传播。
-- `expected_output.json`：rc1 发布记录基线。
+- `starter.py`：真实 Gate、必需门清单和安全打包 TODO。
+- `solution.py`：真实成功/失败/超时、缺门阻断与 rc1 manifest。
+- `test_solution.py`：覆盖本地退出码/超时、缺门零打包、安全路径/秘密/tag 和成功发布。
+- `expected_output.json`：稳定发布证据。
 
 ## 运行与验证
 
@@ -17,21 +17,17 @@ python3 -m unittest -q test_solution.py
 python3 -c 'import json,subprocess; assert json.loads(subprocess.check_output(["python3","solution.py"])) == json.load(open("expected_output.json")); print("OUTPUT_OK")'
 ```
 
-预期 blocked 路径 `exit_code=1`、`artifact=null`、`builder_calls_while_blocked=0`；全门通过后生成两个 manifest 条目。
+质量门真实返回非零时 builder 调用数为 0；本地慢门真实触发 timeout；六门全过后才生成与 tag 绑定的两条 manifest。
 
 ## 故障注入
 
-- 将质量门设为 `failed`，或任意门设为 `timeout`。
-- 让打包器返回 `MANIFEST_MISMATCH`，发布流程必须保留非零状态。
-- 在真实课程项目中加入测试格式密钥或一个应拒答回归失败，观察对应门阻断。
+- 删除 links 门，即使其余门都 passed 也必须阻断。
+- 本地子进程睡眠超过阈值，得到 timeout/124。
+- 加入 `../`、`.env`、缓存文件或测试秘密，package_release 拒绝。
+- tag 与 `v1.0.0-rc1` 不一致，禁止生成制品。
 
-## 对应讲义知识点
+## 讲义对应点
 
-1. 版本必须以 `-rc1` 结束，对应 Release Candidate 与功能冻结。
-2. `run_release` 的提前返回对应可阻断发布门。
-3. 版本字段是 SemVer 承诺的机器可读入口；Release Notes/CHANGELOG 仍需人工准确编写。
-4. 文件摘要与大小 manifest 支撑可复现制品和回滚定位。
+固定参数列表避免 shell 拼接；真实 timeout 和退出码形成阻断证据；必需门集合防止“忘跑安全门”；manifest 与版本/tag 绑定支持制品复验和回滚。
 
-## 工程边界
-
-SHA-256 manifest 是完整性证据，不是来源真实性签名。生产发布还应绑定 Git 提交/tag、依赖锁文件、构建环境、签名/证明和独立制品存储；门脚本必须检查子进程退出码，而不只搜索 stdout 中的“PASS”。
+SHA-256 只证明字节完整性，不是来源签名。正式发布还需受保护 tag、依赖锁、构建证明、签名和独立制品存储。

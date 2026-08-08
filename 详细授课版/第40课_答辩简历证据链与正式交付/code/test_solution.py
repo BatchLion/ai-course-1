@@ -1,30 +1,55 @@
+import json
+import subprocess
+import tempfile
+import time
 import unittest
+from pathlib import Path
 
 from solution import fallback_command, run_demo
 
 
 class DemoLadderTests(unittest.TestCase):
-    def test_success_mock_explicitly_discloses_mode_and_evidence(self) -> None:
-        result = run_demo(case_id="faq-07", provider="mock", timeout=10, simulate="success")
+    def test_success_runs_real_local_mock_provider_and_discloses_evidence(self) -> None:
+        result = run_demo(case_id="faq-07", provider="mock", timeout=1.0, simulate="success")
         self.assertEqual(result["status"], "MOCK_SUCCESS")
         self.assertTrue(result["mode_disclosed"])
         self.assertEqual(result["evidence_ref"], "episodes/faq-07.json")
 
-    def test_failure_timeout_is_nonzero_and_preserves_same_case(self) -> None:
-        result = run_demo(case_id="faq-07", provider="real", timeout=10, simulate="timeout")
+    def test_failure_actual_timeout_is_bounded_and_keeps_same_case(self) -> None:
+        started = time.monotonic()
+        result = run_demo(case_id="faq-07", provider="real", timeout=0.1, simulate="timeout")
+        elapsed = time.monotonic() - started
         self.assertEqual(result["status"], "LIVE_TIMEOUT")
         self.assertEqual(result["exit_code"], 2)
-        self.assertIn("--case faq-07", result["fallback"])
-        self.assertIn("--provider mock", result["fallback"])
-        self.assertIn("--timeout 10", result["fallback"])
+        self.assertLess(elapsed, 1.0)
+        command = result["fallback_command"]
+        self.assertEqual(command[command.index("--case") + 1], "faq-07")
+        self.assertEqual(command[command.index("--timeout") + 1], "0.1")
 
-    def test_engineering_invariant_rejects_bad_timeout_and_does_not_mask_failure(self) -> None:
-        with self.assertRaisesRegex(ValueError, "timeout_must"):
-            fallback_command("faq-07", 0)
-        failed = run_demo(case_id="faq-07", provider="real", timeout=10, simulate="failure")
-        self.assertEqual(failed["status"], "LIVE_FAILED")
-        self.assertNotEqual(failed["exit_code"], 0)
-        self.assertNotIn("SUCCESS", failed["status"])
+    def test_failure_provider_exit_is_not_masked_as_success(self) -> None:
+        result = run_demo(case_id="faq-07", provider="real", timeout=1.0, simulate="failure")
+        self.assertEqual(result["status"], "LIVE_FAILED")
+        self.assertEqual(result["error_code"], "PROVIDER_FAILED")
+        self.assertEqual(result["exit_code"], 3)
+        self.assertNotIn("SUCCESS", result["status"])
+
+    def test_engineering_invariant_fallback_works_from_different_cwd(self) -> None:
+        command = fallback_command("faq-07", 1.0)
+        self.assertTrue(Path(command[1]).is_absolute())
+        self.assertTrue(Path(command[1]).is_file())
+        with tempfile.TemporaryDirectory() as other_cwd:
+            completed = subprocess.run(
+                command,
+                capture_output=True,
+                check=False,
+                cwd=other_cwd,
+                text=True,
+                timeout=3,
+            )
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        payload = json.loads(completed.stdout)
+        self.assertEqual(payload["status"], "MOCK_SUCCESS")
+        self.assertEqual(payload["case_id"], "faq-07")
 
 
 if __name__ == "__main__":
