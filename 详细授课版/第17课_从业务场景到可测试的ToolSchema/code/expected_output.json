@@ -1,0 +1,10 @@
+{
+  "code": "AMOUNT_EXCEEDS_REMAINING",
+  "data": {
+    "max_refundable": "299.00",
+    "suggested_amount": "299.00"
+  },
+  "message": "申请金额超过剩余实付",
+  "ok": false,
+  "rule_id": "refund.remaining_balance"
+}

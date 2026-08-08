@@ -1,0 +1,24 @@
+{
+  "interval": {
+    "end_exclusive": "2026-08-01T00:00:00",
+    "start_inclusive": "2026-07-01T00:00:00"
+  },
+  "query_only": true,
+  "refund_definition": "distinct order with at least one succeeded refund / paid orders",
+  "rows": [
+    {
+      "city": "上海",
+      "paid_orders": 2,
+      "refund_rate": 0.5,
+      "refunded_orders": 1
+    },
+    {
+      "city": "北京",
+      "paid_orders": 1,
+      "refund_rate": 1.0,
+      "refunded_orders": 1
+    }
+  ],
+  "sql_has_limit": true,
+  "uses_bound_parameters": true
+}

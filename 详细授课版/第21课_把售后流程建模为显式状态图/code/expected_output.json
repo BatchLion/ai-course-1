@@ -1,0 +1,17 @@
+{
+  "approval_checkpoint": "cp_5a05918618ad",
+  "event_reasons": [
+    "ROUTE_SELECTED",
+    "TOOL_TIMEOUT_RETRY",
+    "EVIDENCE_FOUND",
+    "APPROVAL_REQUIRED",
+    "APPROVED",
+    "EXECUTED"
+  ],
+  "final_checkpoint": "cp_196391096ecd",
+  "final_status": "closed",
+  "human_route_status": "human_review",
+  "refund_count": 1,
+  "retry_count": 1,
+  "side_effect_id": "rf_001"
+}
