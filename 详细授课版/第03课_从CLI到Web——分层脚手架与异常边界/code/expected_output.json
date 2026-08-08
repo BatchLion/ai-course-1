@@ -1,0 +1,1 @@
+{"client_calls":1,"first":{"body":{"cache_hit":false,"request_id":"req-001","result":{"answer":"已受理：查询退款进度","status":"accepted"}},"status":200},"second":{"body":{"cache_hit":true,"request_id":"req-001","result":{"answer":"已受理：查询退款进度","status":"accepted"}},"status":200}}

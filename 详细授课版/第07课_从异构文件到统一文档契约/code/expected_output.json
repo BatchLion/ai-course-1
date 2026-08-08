@@ -1,0 +1,1 @@
+{"parsed":[{"content_hash":"f571726011990b4985b2be40074e3d5056a859ec4c6d91f0fe4c1b64dbe99ac8","doc_id":"c8c842d195a89114","metadata":{"tags":["退款","客服"],"title":"退款指引","updated_at":"2026-08-08"},"parse_status":"parsed","source_uri":"knowledge/refund.md","text":"请先核对订单号。"}],"rejected":[{"error":"unclosed front matter","source_uri":"knowledge/broken.md"}]}
