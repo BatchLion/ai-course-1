@@ -1,0 +1,23 @@
+{
+  "metric_contract": {
+    "grain": "one row per customer tier",
+    "order_count": "all joined orders; customers without orders remain in the tier",
+    "paid_revenue": "SUM(amount) only where status=paid; NULL becomes 0"
+  },
+  "rows": [
+    {
+      "order_count": 2,
+      "paid_revenue": 150.0,
+      "tier": "gold"
+    },
+    {
+      "order_count": 1,
+      "paid_revenue": 0.0,
+      "tier": "standard"
+    }
+  ],
+  "source_tables": [
+    "customers",
+    "orders"
+  ]
+}

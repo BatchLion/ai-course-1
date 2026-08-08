@@ -1,0 +1,55 @@
+{
+  "action_counts": {
+    "auto_route": 2,
+    "clarify": 2,
+    "human_review": 1
+  },
+  "confusion_matrix": {
+    "complaint": {
+      "complaint": 1,
+      "other": 1,
+      "refund": 0
+    },
+    "other": {
+      "complaint": 0,
+      "other": 1,
+      "refund": 0
+    },
+    "refund": {
+      "complaint": 0,
+      "other": 0,
+      "refund": 2
+    }
+  },
+  "cross_entropy": 0.561089,
+  "metrics": {
+    "accuracy": 0.8,
+    "macro_f1": 0.777778,
+    "per_class": {
+      "complaint": {
+        "f1": 0.666667,
+        "precision": 1.0,
+        "recall": 0.5,
+        "support": 2
+      },
+      "other": {
+        "f1": 0.666667,
+        "precision": 0.5,
+        "recall": 1.0,
+        "support": 1
+      },
+      "refund": {
+        "f1": 1.0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "support": 2
+      }
+    }
+  },
+  "threshold_version": "thresholds-v2",
+  "thresholds": {
+    "complaint": 0.55,
+    "other": 0.65,
+    "refund": 0.7
+  }
+}

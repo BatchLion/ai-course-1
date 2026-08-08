@@ -1,0 +1,63 @@
+{
+  "manifest": {
+    "dataset_hash": "c94be12a7a207d22",
+    "label_mapping": [
+      "complaint",
+      "policy",
+      "refund"
+    ],
+    "run_id": "run_d63bbcfcae",
+    "seed": 17,
+    "split_strategy": "group_id_hash",
+    "train_ids": [
+      "r01",
+      "r02",
+      "r07",
+      "r08",
+      "r09",
+      "r10",
+      "r11",
+      "r12"
+    ]
+  },
+  "prediction": {
+    "label": "refund",
+    "text": "refund request status"
+  },
+  "raw_audit": {
+    "conflicting_label_groups": [],
+    "duplicate_groups": [
+      [
+        "r01",
+        "r13"
+      ]
+    ],
+    "pii_ids": [
+      "r14"
+    ],
+    "record_count": 14
+  },
+  "split": {
+    "test": {
+      "groups": [
+        "g2"
+      ],
+      "records": 2
+    },
+    "train": {
+      "groups": [
+        "g1",
+        "g4",
+        "g5",
+        "g6"
+      ],
+      "records": 8
+    },
+    "valid": {
+      "groups": [
+        "g3"
+      ],
+      "records": 2
+    }
+  }
+}

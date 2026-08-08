@@ -1,0 +1,27 @@
+{
+  "config_hashes": {
+    "baseline": "0fd115362df3",
+    "candidate": "439967a7967d"
+  },
+  "gate": {
+    "baseline": {
+      "citation_support_rate": 1.0,
+      "high_risk_citation_rate": 1.0,
+      "p95_latency_ms": 160,
+      "recall_rate": 0.8
+    },
+    "candidate": {
+      "citation_support_rate": 1.0,
+      "high_risk_citation_rate": 1.0,
+      "p95_latency_ms": 210,
+      "recall_rate": 1.0
+    },
+    "passed": true,
+    "reasons": []
+  },
+  "rrf_top3": [
+    "faq-2",
+    "policy-7",
+    "guide-9"
+  ]
+}

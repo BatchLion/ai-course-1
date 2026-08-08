@@ -1,0 +1,14 @@
+{
+  "checkpoint_id": "cp_f9c821de1f65",
+  "completed_nodes": [
+    "classify",
+    "retrieve",
+    "draft",
+    "close"
+  ],
+  "draft": "普通订单可在7天内申请退款 [policy-refund-cn-v3]",
+  "event_count": 4,
+  "final_status": "closed",
+  "route": "policy",
+  "version": 4
+}

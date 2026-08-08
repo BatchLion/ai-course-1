@@ -1,0 +1,31 @@
+{
+  "candidate_id": "sql_09b33511f3",
+  "execution_count": 1,
+  "explanation": {
+    "chart": {
+      "mark": "bar",
+      "x": "tier",
+      "y": "paid_revenue"
+    },
+    "summary": "gold 的已支付收入最高，为 150.0"
+  },
+  "guard": {
+    "approved": true,
+    "code": "APPROVED_READ_ONLY",
+    "guard_hash": "e45da8765b15",
+    "tables": [
+      "customers",
+      "orders"
+    ]
+  },
+  "rows": [
+    {
+      "paid_revenue": 150.0,
+      "tier": "gold"
+    },
+    {
+      "paid_revenue": 0.0,
+      "tier": "standard"
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "adapter_contract_sample": {
+    "fallback_action": "none",
+    "label": "policy",
+    "model_version": "lora-r4-c07",
+    "probabilities": {
+      "complaint": 0.05,
+      "fraud": 0.03,
+      "other": 0.07,
+      "policy": 0.85
+    },
+    "threshold_version": "thresholds-v2"
+  },
+  "costs": {
+    "baseline": {
+      "monthly_cost": 1200.0,
+      "p95_ms": 80.0
+    },
+    "candidate": {
+      "monthly_cost": 2200.0,
+      "p95_ms": 180.0
+    }
+  },
+  "paired": {
+    "candidate_loss": 1,
+    "candidate_win": 3,
+    "tie": 4
+  },
+  "release": {
+    "baseline_accuracy": 0.625,
+    "candidate_accuracy": 0.875,
+    "candidate_complaint_recall": 0.5,
+    "decision": "PILOT_POLICY_5_PERCENT",
+    "reasons": [
+      "COMPLAINT_RECALL_BELOW_GATE"
+    ],
+    "rollback_model": "baseline-b01"
+  }
+}

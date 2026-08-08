@@ -1,0 +1,31 @@
+{
+  "failure": {
+    "event_types": [
+      "plan_created",
+      "action_started",
+      "tool_error",
+      "run_failed"
+    ],
+    "root_cause": {
+      "action_id": "a1",
+      "code": "TOOL_TIMEOUT",
+      "tool": "lookup_policy"
+    },
+    "status": "failed"
+  },
+  "success": {
+    "answer": "普通订单可在7天内申请退款 [refund-cn-v3]",
+    "event_types": [
+      "plan_created",
+      "action_started",
+      "observation_received",
+      "decision_summary",
+      "action_started",
+      "observation_received",
+      "decision_summary",
+      "run_completed"
+    ],
+    "replayed_answer": "普通订单可在7天内申请退款 [refund-cn-v3]",
+    "status": "completed"
+  }
+}

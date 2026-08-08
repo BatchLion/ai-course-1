@@ -1,0 +1,34 @@
+{
+  "cancellation_code": "REQUEST_CANCELLED",
+  "client_events": [
+    "initialize",
+    "ready",
+    "tools/list",
+    "tools/call",
+    "tools/call",
+    "closed"
+  ],
+  "client_state": "closed",
+  "handshake": {
+    "capabilities": [
+      "cancellation",
+      "tools"
+    ],
+    "protocol_version": "2025-06-18",
+    "server_name": "course-mock-server"
+  },
+  "result": {
+    "content": [
+      "普通订单可在7天内申请退款"
+    ],
+    "is_error": false,
+    "structured": {
+      "days": 7,
+      "policy_id": "refund-cn-v3"
+    }
+  },
+  "tool_names": [
+    "lookup_policy",
+    "remaining_refund"
+  ]
+}

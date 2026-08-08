@@ -1,0 +1,39 @@
+{
+  "audit": [
+    {
+      "actor_id": "rep-7",
+      "detail": "A12 customer=<EMAIL_REDACTED>",
+      "event": "preview_created"
+    },
+    {
+      "actor_id": "sup-2",
+      "detail": "pv_d223db7b6c",
+      "event": "preview_approved"
+    },
+    {
+      "actor_id": "sup-2",
+      "detail": "tx_71d38d7093",
+      "event": "refund_executed"
+    }
+  ],
+  "first_execution": {
+    "amount": 80.0,
+    "duplicate": false,
+    "order_id": "A12",
+    "transaction_id": "tx_71d38d7093"
+  },
+  "preview": {
+    "amount": 80.0,
+    "order_id": "A12",
+    "preview_id": "pv_d223db7b6c",
+    "queue": "cn-east",
+    "status": "pending_approval"
+  },
+  "retry": {
+    "amount": 80.0,
+    "duplicate": true,
+    "order_id": "A12",
+    "transaction_id": "tx_71d38d7093"
+  },
+  "transaction_count": 1
+}

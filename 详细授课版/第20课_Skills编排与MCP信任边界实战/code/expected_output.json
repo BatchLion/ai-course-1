@@ -1,0 +1,18 @@
+{
+  "effective_capabilities": [
+    "read:policy"
+  ],
+  "ignored_untrusted_instruction": true,
+  "result": {
+    "policy_id": "refund-cn-v3",
+    "summary": "普通订单7天内可申请退款",
+    "topic": "refund"
+  },
+  "steps": [
+    "classify_content_as_untrusted_data",
+    "select_allowlisted_tool",
+    "attenuate_capability",
+    "invoke"
+  ],
+  "tool_provenance": "course://official/policy-tools/v1"
+}
