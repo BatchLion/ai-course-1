@@ -64,7 +64,7 @@ SUBPROCESS_CALLS = {
     "subprocess.Popen",
     "subprocess.run",
 }
-LOCAL_SUBPROCESS_LESSONS = {38}
+LOCAL_SUBPROCESS_LESSONS = {38, 40}
 SUSPICIOUS_COMMAND_TOKEN = re.compile(
     r"(?i)(?<![A-Za-z0-9_])(?:curl|wget|bash|zsh|sh|powershell|pwsh|cmd(?:\.exe)?)(?![A-Za-z0-9_])"
 )
@@ -165,7 +165,7 @@ def allowed_local_gate_subprocess(
     lesson: int,
 ) -> bool:
     """Allow only lesson 38's timeout-bounded, no-shell local gate runner."""
-    if lesson not in LOCAL_SUBPROCESS_LESSONS or filename != "solution.py":
+    if lesson != 38 or filename != "solution.py":
         return False
     if dotted_name(call.func, aliases) != "subprocess.run" or len(call.args) != 1:
         return False
@@ -200,6 +200,60 @@ def allowed_local_gate_subprocess(
         and not command.keywords
         and dotted_name(command.args[0], aliases) == "spec.command"
     )
+
+
+def positive_lesson40_timeout(node: ast.AST, aliases: dict[str, str]) -> bool:
+    if (
+        isinstance(node, ast.Constant)
+        and isinstance(node.value, (int, float))
+        and not isinstance(node.value, bool)
+    ):
+        return node.value > 0
+    return (
+        isinstance(node, ast.Call)
+        and dotted_name(node.func, aliases) == "float"
+        and len(node.args) == 1
+        and not node.keywords
+        and dotted_name(node.args[0], aliases) == "timeout"
+    )
+
+
+def allowed_lesson40_subprocess(
+    call: ast.Call,
+    aliases: dict[str, str],
+    filename: str,
+    lesson: int,
+) -> bool:
+    """Allow lesson 40's audited local-provider and cross-cwd fallback runs."""
+    if lesson != 40 or filename not in {"solution.py", "test_solution.py"}:
+        return False
+    if dotted_name(call.func, aliases) != "subprocess.run" or len(call.args) != 1:
+        return False
+    command = call.args[0]
+    if not isinstance(command, ast.Name) or command.id != "command":
+        return False
+    if any(keyword.arg is None for keyword in call.keywords):
+        return False
+    keyword_names = {keyword.arg for keyword in call.keywords}
+    required = {"capture_output", "check", "text", "timeout"}
+    if not required.issubset(keyword_names):
+        return False
+    if not keyword_names.issubset(required | {"cwd", "shell"}):
+        return False
+    if not (
+        constant_keyword(call, "capture_output", True)
+        and constant_keyword(call, "check", False)
+        and constant_keyword(call, "text", True)
+    ):
+        return False
+    if "shell" in keyword_names and not constant_keyword(call, "shell", False):
+        return False
+    if "cwd" in keyword_names:
+        cwd = next(keyword.value for keyword in call.keywords if keyword.arg == "cwd")
+        if not isinstance(cwd, ast.Name) or cwd.id != "other_cwd":
+            return False
+    timeout = next(keyword.value for keyword in call.keywords if keyword.arg == "timeout")
+    return positive_lesson40_timeout(timeout, aliases)
 
 
 def safe_inline_python_fixture(node: ast.AST) -> bool:
@@ -283,13 +337,14 @@ def policy_violations(tree: ast.Module, filename: str, lesson: int) -> list[str]
         if name in SUBPROCESS_CALLS and not (
             allowed_python_subprocess(node, aliases)
             or allowed_local_gate_subprocess(node, aliases, filename, lesson)
+            or allowed_lesson40_subprocess(node, aliases, filename, lesson)
         ):
             errors.append(
                 "subprocess may only run [sys.executable, 'solution.py', ...] "
-                "without shell=True, except lesson 38's audited local gate runner"
+                "without shell=True, except audited lesson 38/40 local runners"
             )
         if (
-            lesson in LOCAL_SUBPROCESS_LESSONS
+            lesson == 38
             and filename in {"solution.py", "test_solution.py"}
             and name.rsplit(".", 1)[-1] == "GateSpec"
             and not safe_local_gate_spec(node, aliases)
