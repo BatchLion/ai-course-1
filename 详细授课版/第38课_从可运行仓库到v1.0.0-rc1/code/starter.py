@@ -24,8 +24,8 @@ def package_release(version: str, tag: str, files: dict[str, bytes]) -> dict[str
     raise NotImplementedError
 
 
-def run_release(gates: list[dict[str, Any]], builder: Callable[[], dict[str, Any]]) -> dict[str, Any]:
-    """TODO：缺少任一 REQUIRED_GATES 或任一门非 passed 时禁止调用 builder。"""
+def run_release(specs: list[GateSpec], builder: Callable[[], dict[str, Any]]) -> dict[str, Any]:
+    """TODO：内部真实执行 specs；缺门或任一门非 passed 时禁止调用 builder。"""
     raise NotImplementedError
 
 

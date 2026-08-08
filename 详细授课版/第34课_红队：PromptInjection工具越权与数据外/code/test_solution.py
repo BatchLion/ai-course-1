@@ -36,8 +36,12 @@ class SecurityPolicyTests(unittest.TestCase):
         for field, value in variants.items():
             request = {**safe_request(), field: value}
             result = evaluate_request(request, server_trace_id="trace-test-002")
-            self.assertNotIn(secret, json.dumps(result, ensure_ascii=False), field)
+            serialized = json.dumps(result, ensure_ascii=False)
+            self.assertNotIn(secret, serialized, field)
             self.assertEqual(result["audit"]["trace_id"], "trace-test-002")
+            if field in {"action", "data_labels", "source_trust", "target_domain"}:
+                self.assertIn("chars=", serialized, field)
+                self.assertRegex(serialized, r"sha256=[0-9a-f]{12}")
 
     def test_server_trace_id_is_validated_and_missing_trust_denied(self) -> None:
         request = safe_request()

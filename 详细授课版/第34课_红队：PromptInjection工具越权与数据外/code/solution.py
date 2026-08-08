@@ -93,10 +93,14 @@ def audit_event(
     labels = normalize_labels(request.get("data_labels"))
     return {
         "action": action or low_sensitive_summary("action", request.get("action")),
-        "data_classes": labels or ["invalid"],
+        "data_classes": labels
+        if labels is not None
+        else [low_sensitive_summary("labels", request.get("data_labels"))],
         "decision": decision["decision"],
         "reason": decision["reason"],
-        "source_trust": trust if isinstance(trust, str) and trust in KNOWN_TRUST else "invalid",
+        "source_trust": trust
+        if isinstance(trust, str) and trust in KNOWN_TRUST
+        else low_sensitive_summary("trust", trust),
         "target_domain": target or low_sensitive_summary("target", request.get("target_domain")),
         "trace_id": server_trace_id,
     }

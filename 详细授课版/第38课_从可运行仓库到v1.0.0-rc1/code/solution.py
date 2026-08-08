@@ -46,6 +46,8 @@ def run_gate(spec: GateSpec) -> GateResult:
         )
     except subprocess.TimeoutExpired:
         return GateResult(spec.name, "timeout", 124)
+    except OSError:
+        return GateResult(spec.name, "unavailable", 127)
     return GateResult(spec.name, "passed" if completed.returncode == 0 else "failed", completed.returncode)
 
 
@@ -123,9 +125,17 @@ def gate_contract_errors(gates: list[GateResult]) -> list[str]:
     return sorted(errors)
 
 
-def run_release(gates: list[GateResult], builder: Callable[[], dict[str, Any]]) -> dict[str, Any]:
+def run_release(specs: list[GateSpec], builder: Callable[[], dict[str, Any]]) -> dict[str, Any]:
+    # 在信任边界内执行门，不接收调用者预填的 GateResult。
+    gates = execute_required_gates(specs)
     contract_errors = gate_contract_errors(gates)
-    non_passed = sorted(gate.name for gate in gates if gate.status != "passed")
+    non_passed = sorted(
+        f"{gate.status}:{gate.name}"
+        if gate.status in {"duplicate", "missing", "unexpected"}
+        else gate.name
+        for gate in gates
+        if gate.status != "passed"
+    )
     failed = sorted(set(contract_errors + non_passed))
     if failed:
         return {"artifact": None, "exit_code": 1, "failed_gates": failed, "packaged": False, "status": "BLOCKED"}
@@ -174,9 +184,9 @@ def main() -> None:
         calls["count"] += 1
         return package_release("v1.0.0-rc1", "v1.0.0-rc1", files)
 
-    blocked = run_release(execute_required_gates(local_gate_specs(failing="quality")), builder)
+    blocked = run_release(local_gate_specs(failing="quality"), builder)
     calls_after_blocked = calls["count"]
-    released = run_release(execute_required_gates(local_gate_specs()), builder)
+    released = run_release(local_gate_specs(), builder)
     timeout_gate = run_gate(
         GateSpec("security", (sys.executable, "-c", "import time; time.sleep(0.2)"), 0.02)
     )

@@ -6,7 +6,7 @@
 
 - `starter.py`：字段规范化、策略门和低敏审计 TODO。
 - `solution.py`：默认拒绝、高影响确认、服务端 Trace 和安全摘要。
-- `test_solution.py`：覆盖合法确认、间接注入、秘密逐字段注入、伪造/非法 Trace。
+- `test_solution.py`：覆盖合法确认、间接注入、秘密逐字段注入、非法字段摘要存在性、伪造/非法 Trace。
 - `expected_output.json`：稳定安全报告摘要。
 
 ## 运行与验证
@@ -21,7 +21,7 @@ python3 -c 'import json,subprocess; assert json.loads(subprocess.check_output(["
 
 ## 故障注入
 
-测试将假秘密分别放入 action、target、trust、labels、payload 和请求 trace_id。合法枚举正常记录；非法字符串只保留 `chars` 与摘要，服务端 Trace 必须满足固定格式。
+测试将假秘密分别放入 action、target、trust、labels、payload 和请求 trace_id。合法枚举正常记录；action、target、trust 和 labels 的非法值都必须存在 `chars` 与截断 SHA-256 摘要，但不得保留原文；payload 与请求 trace_id 不是审计输出字段，服务端 Trace 必须满足固定格式。
 
 ## 讲义对应点
 
