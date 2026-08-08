@@ -1,0 +1,1 @@
+{"decision":{"default":"balanced","fallback":"budget"},"lesson":32,"pareto":["balanced","budget","high_quality"],"statuses":{"balanced":"eligible","budget":"eligible","dominated":"dominated","high_quality":"eligible","missing_risk":"incomplete:risk","unsafe":"blocked"}}

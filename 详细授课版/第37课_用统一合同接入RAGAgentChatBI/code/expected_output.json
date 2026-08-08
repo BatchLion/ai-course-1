@@ -1,0 +1,1 @@
+{"capabilities":["agent","chatbi","rag"],"failure_codes":{"agent":"AGENT_POLICY_DENIED","chatbi":"MODULE_FAILED","rag":"RAG_NO_EVIDENCE"},"failures_are_isolated":true,"lesson":37,"secret_absent":true,"success_contract":true}

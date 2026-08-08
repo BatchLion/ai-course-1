@@ -1,0 +1,1 @@
+{"broken_error_count":6,"broken_errors":["rag-copilot:broken_ref:evidence/missing.json","rag-copilot:claim-0:missing_safe_evidence","rag-copilot:invalid:evidence_version","rag-copilot:invalid:status","rag-copilot:missing:upstream","rag-copilot:unsafe_ref:/workspace/private/report.json"],"lesson":35,"valid_project":true}

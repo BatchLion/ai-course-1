@@ -1,0 +1,1 @@
+{"episodes":[{"case_id":"faq-01","observed_status":"success","provider":"mock","replay_matches":true,"trace_id":"trace-episode-001"},{"case_id":"faq-02","observed_status":"schema_error","provider":"mock","replay_matches":true,"trace_id":"trace-episode-002"}],"fingerprint_changes_with_timeout":true,"fingerprint_ignores_key_order":true,"lesson":30,"schema_errors_are_retained":true}
