@@ -1,0 +1,9 @@
+# 按教学周选择安装，不要一次性安装全部依赖。
+openai
+fastapi
+uvicorn
+streamlit
+langgraph
+transformers
+peft
+torch

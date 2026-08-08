@@ -1,0 +1,12 @@
+[
+  {
+    "case_id": "deterministic",
+    "temperature": 0,
+    "prompt": "提取退款时效"
+  },
+  {
+    "case_id": "creative",
+    "temperature": 0.8,
+    "prompt": "生成三条标题"
+  }
+]

@@ -1,0 +1,4 @@
+order_id,city,amount,status
+1,上海,299.0,paid
+2,北京,458.0,paid
+3,上海,159.0,refunded

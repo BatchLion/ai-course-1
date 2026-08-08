@@ -1,0 +1,105 @@
+{
+  "generated": "2026-08-07",
+  "weeks": [
+    {
+      "week": 1,
+      "folder": "第01周_LLM入门与CLI",
+      "title": "LLM 应用入门：Prompt 契约、结构化输出与 CLI 助手"
+    },
+    {
+      "week": 2,
+      "folder": "第02周_Web脚手架与Trace",
+      "title": "AI Web 工程脚手架：异常边界、标准日志与早期 Trace"
+    },
+    {
+      "week": 3,
+      "folder": "第03周_Token与Embedding",
+      "title": "Token、模型参数、Embedding 与 Git 实验管理"
+    },
+    {
+      "week": 4,
+      "folder": "第04周_文档解析与清洗",
+      "title": "文档解析与数据清洗：构建可追溯的 parsed_docs.jsonl"
+    },
+    {
+      "week": 5,
+      "folder": "第05周_分块与Metadata",
+      "title": "文本分块、Metadata 设计与知识资产质量评估"
+    },
+    {
+      "week": 6,
+      "folder": "第06周_向量检索",
+      "title": "Embedding 进阶、离线向量库与 Top-K 检索诊断"
+    },
+    {
+      "week": 7,
+      "folder": "第07周_RAG引用与拒答",
+      "title": "RAG 链路：证据引用、拒答策略与可运行 Web Demo"
+    },
+    {
+      "week": 8,
+      "folder": "第08周_RAG组件评测",
+      "title": "RAG 组件评测与优化：从端到端感觉到可定位指标"
+    },
+    {
+      "week": 9,
+      "folder": "第09周_安全ToolCalling",
+      "title": "业务需求拆解与安全 Tool Calling：Schema、输入校验、最小权限"
+    },
+    {
+      "week": 10,
+      "folder": "第10周_MCP与Skills",
+      "title": "MCP 与 Skills 工具体系：协议边界、能力发现与信任分区"
+    },
+    {
+      "week": 11,
+      "folder": "第11周_LangGraph状态流",
+      "title": "LangGraph 状态流：可恢复流程与可观察的推理模式"
+    },
+    {
+      "week": 12,
+      "folder": "第12周_ChatBI与NL2SQL",
+      "title": "ChatBI 与安全 NL2SQL：先补 Schema/只读 SQL，再构建数据分析 Agent"
+    },
+    {
+      "week": 13,
+      "folder": "第13周_分类Baseline",
+      "title": "文本分类训练基线：为最终 Copilot 增加工单意图与优先级路由"
+    },
+    {
+      "week": 14,
+      "folder": "第14周_LoRA与PEFT",
+      "title": "LoRA / PEFT 微调：在同一 Copilot 任务上做公平对比与成本决策"
+    },
+    {
+      "week": 15,
+      "folder": "第15周_AIHarness",
+      "title": "AI Harness：trace、episode 与可复现运行"
+    },
+    {
+      "week": 16,
+      "folder": "第16周_AnswerQualityLab",
+      "title": "Answer Quality Lab：跨 Prompt、RAG、LoRA 的公平选型"
+    },
+    {
+      "week": 17,
+      "folder": "第17周_Agent评测与安全",
+      "title": "Agent 端到端评测、安全红队与 AgentOps"
+    },
+    {
+      "week": 18,
+      "folder": "第18周_作品集骨架",
+      "title": "作品集骨架：OpenClaw 案例叙事与静态预览"
+    },
+    {
+      "week": 19,
+      "folder": "第19周_集成与发布",
+      "title": "三模块集成、环境配置与 GitHub 版本发布"
+    },
+    {
+      "week": 20,
+      "folder": "第20周_答辩与文档",
+      "title": "最终打磨、答辩、简历与全套项目文档"
+    }
+  ]
+}
