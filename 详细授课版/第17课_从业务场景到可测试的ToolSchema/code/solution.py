@@ -5,6 +5,7 @@ from __future__ import annotations
 import copy
 import json
 from dataclasses import asdict, dataclass
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 
 
 @dataclass(frozen=True)
@@ -44,14 +45,36 @@ def validate_args(schema: dict[str, object], args: dict[str, object]) -> None:
         value = args[name]
         expected = rule["type"]
         valid_type = (
-            expected == "number" and isinstance(value, (int, float)) and not isinstance(value, bool)
+            expected == "number" and isinstance(value, (int, float, Decimal)) and not isinstance(value, bool)
         ) or (expected == "string" and isinstance(value, str))
         if not valid_type:
             raise ValueError(f"{name} must be {expected}")
+        if expected == "number":
+            try:
+                number = Decimal(str(value))
+            except (InvalidOperation, ValueError):
+                raise ValueError(f"{name} must be a finite number") from None
+            if not number.is_finite():
+                raise ValueError(f"{name} must be a finite number")
         if "enum" in rule and value not in rule["enum"]:
             raise ValueError(f"{name} must be one of {rule['enum']}")
-        if "exclusiveMinimum" in rule and value <= rule["exclusiveMinimum"]:
+        if "exclusiveMinimum" in rule and number <= Decimal(str(rule["exclusiveMinimum"])):
             raise ValueError(f"{name} must be greater than {rule['exclusiveMinimum']}")
+
+
+def money(value: object) -> Decimal:
+    if isinstance(value, bool):
+        raise ValueError("money must not be boolean")
+    try:
+        amount = Decimal(str(value))
+    except (InvalidOperation, ValueError):
+        raise ValueError("money must be a finite decimal") from None
+    if not amount.is_finite():
+        raise ValueError("money must be a finite decimal")
+    quantized = amount.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    if amount != quantized:
+        raise ValueError("money supports at most two decimal places")
+    return quantized
 
 
 def draft_refund(order: dict[str, object], args: dict[str, object]) -> ToolResult:
@@ -63,12 +86,13 @@ def draft_refund(order: dict[str, object], args: dict[str, object]) -> ToolResul
     elif order["status"] not in {"paid", "partially_refunded"}:
         result = ToolResult(False, "ORDER_NOT_REFUNDABLE", {}, "订单状态不可退款", "refund.status")
     else:
-        remaining = round(float(order["paid_amount"]) - float(order["refunded_amount"]), 2)
-        if float(args["amount"]) > remaining:
+        amount = money(args["amount"])
+        remaining = money(order["paid_amount"]) - money(order["refunded_amount"])
+        if amount > remaining:
             result = ToolResult(
                 False,
                 "AMOUNT_EXCEEDS_REMAINING",
-                {"max_refundable": remaining, "suggested_amount": remaining},
+                {"max_refundable": f"{remaining:.2f}", "suggested_amount": f"{remaining:.2f}"},
                 "申请金额超过剩余实付",
                 "refund.remaining_balance",
             )
@@ -78,7 +102,7 @@ def draft_refund(order: dict[str, object], args: dict[str, object]) -> ToolResul
                 "DRAFT_CREATED",
                 {
                     "action_level": "draft",
-                    "amount": float(args["amount"]),
+                    "amount": f"{amount:.2f}",
                     "currency": args["currency"],
                     "order_id": order["order_id"],
                     "reason": args["reason"],

@@ -1,63 +1,90 @@
 {
-  "manifest": {
-    "dataset_hash": "c94be12a7a207d22",
-    "label_mapping": [
-      "complaint",
-      "policy",
-      "refund"
-    ],
-    "run_id": "run_d63bbcfcae",
-    "seed": 17,
-    "split_strategy": "group_id_hash",
-    "train_ids": [
-      "r01",
-      "r02",
-      "r07",
-      "r08",
-      "r09",
-      "r10",
-      "r11",
-      "r12"
+  "evaluation": {
+    "accuracy": 1.0,
+    "predictions": [
+      {
+        "case_id": "E1",
+        "predicted": "refund",
+        "true": "refund"
+      },
+      {
+        "case_id": "E2",
+        "predicted": "shipping",
+        "true": "shipping"
+      },
+      {
+        "case_id": "E3",
+        "predicted": "billing",
+        "true": "billing"
+      }
     ]
   },
-  "prediction": {
-    "label": "refund",
-    "text": "refund request status"
-  },
-  "raw_audit": {
-    "conflicting_label_groups": [],
-    "duplicate_groups": [
-      [
-        "r01",
-        "r13"
-      ]
-    ],
-    "pii_ids": [
-      "r14"
-    ],
-    "record_count": 14
-  },
-  "split": {
-    "test": {
-      "groups": [
-        "g2"
-      ],
-      "records": 2
+  "manifest": {
+    "code_version": "lesson25.pipeline.v3",
+    "dataset_sha256": "05e3b4aca0c775439be8b90360fb486f2ef36c217d3578ae703a664449fb21b2",
+    "dependencies": {
+      "python_compat": "3.11",
+      "runtime": "stdlib",
+      "runtime_api": "1"
     },
-    "train": {
-      "groups": [
-        "g1",
-        "g4",
-        "g5",
-        "g6"
-      ],
-      "records": 8
+    "feature_config": {
+      "lowercase_ascii": true,
+      "min_token_count": 1,
+      "tokenizer": "whitespace_v1"
     },
-    "valid": {
-      "groups": [
-        "g3"
-      ],
-      "records": 2
+    "label_map": {
+      "billing": 0,
+      "refund": 1,
+      "shipping": 2
+    },
+    "model_artifact_sha256": "f73ed9d3e7827b14523d05076369720e04457855c183fd2db096a08f2a832741",
+    "model_config": {
+      "algorithm": "multinomial_naive_bayes",
+      "alpha": 1.0,
+      "prior": "empirical"
+    },
+    "run_id": "run_55cfd80760d8a1f5",
+    "seed": 20260808,
+    "split_strategy": "fixed_stratified_ids_v1",
+    "splits": {
+      "test": {
+        "ids": [
+          "E1",
+          "E2",
+          "E3"
+        ],
+        "sha256": "b1adc46de01ccd1052500664486ef1d1d11cda4728e0bbfbbf198832f512d71c"
+      },
+      "train": {
+        "ids": [
+          "T1",
+          "T2",
+          "T3",
+          "T4",
+          "T5",
+          "T6"
+        ],
+        "sha256": "83cb774e20e9fbf468a629e45f8201378231673cf2e958f8c8b756cca8edba9a"
+      },
+      "validation": {
+        "ids": [
+          "V1",
+          "V2",
+          "V3"
+        ],
+        "sha256": "1015550c4382f0149b87c2f966d6ee076e6448c9fa01973f322081e5566c2679"
+      }
     }
+  },
+  "sample_prediction": {
+    "confidence": 0.75,
+    "label": "refund",
+    "model_version": "run_55cfd80760d8a1f5",
+    "probabilities": {
+      "billing": 0.125,
+      "refund": 0.75,
+      "shipping": 0.125
+    },
+    "threshold_version": "argmax-v1"
   }
 }

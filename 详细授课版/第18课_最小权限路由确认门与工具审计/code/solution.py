@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+import threading
 from dataclasses import dataclass
 
 
@@ -36,7 +37,9 @@ class RefundWorkflow:
         self.previews: dict[str, dict[str, object]] = {}
         self.approvals: set[str] = set()
         self.transactions: dict[str, dict[str, object]] = {}
+        self.consumed_previews: dict[str, dict[str, object]] = {}
         self.audit: list[dict[str, object]] = []
+        self._lock = threading.Lock()
 
     def _record(self, event: str, actor: Actor, detail: str) -> None:
         self.audit.append({"actor_id": actor.actor_id, "detail": redact(detail), "event": event})
@@ -79,17 +82,26 @@ class RefundWorkflow:
             raise PermissionError("EXECUTION_DENIED")
         if preview_id not in self.approvals:
             raise PermissionError("APPROVAL_REQUIRED")
-        fingerprint = f"{preview_id}|{idempotency_key}"
-        transaction_id = "tx_" + hashlib.sha256(fingerprint.encode()).hexdigest()[:10]
-        duplicate = transaction_id in self.transactions
-        if not duplicate:
-            self.transactions[transaction_id] = {
+        with self._lock:
+            consumed = self.consumed_previews.get(preview_id)
+            if consumed is not None:
+                if consumed["idempotency_key"] != idempotency_key:
+                    raise PermissionError("PREVIEW_ALREADY_CONSUMED")
+                return {**consumed["transaction"], "duplicate": True}
+            fingerprint = f"{preview_id}|{idempotency_key}"
+            transaction_id = "tx_" + hashlib.sha256(fingerprint.encode()).hexdigest()[:10]
+            transaction = {
                 "amount": preview["amount"],
                 "order_id": preview["order_id"],
                 "transaction_id": transaction_id,
             }
+            self.transactions[transaction_id] = transaction
+            self.consumed_previews[preview_id] = {
+                "idempotency_key": idempotency_key,
+                "transaction": transaction,
+            }
             self._record("refund_executed", actor, transaction_id)
-        return {**self.transactions[transaction_id], "duplicate": duplicate}
+            return {**transaction, "duplicate": False}
 
 
 def main() -> None:

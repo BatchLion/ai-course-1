@@ -1,20 +1,23 @@
-"""第22课练习起点：实现可解释 Agent 事件轨迹。"""
+"""第22课练习起点：完成安全事件、检查点与重放。"""
+
+REASON_CODES = {"PLAN_READY", "TOOL_STARTED", "TOOL_SUCCEEDED", "TOOL_TIMEOUT", "ANSWER_READY", "RUN_COMPLETED"}
+ALLOWED_DETAIL_KEYS = {"action_id", "intent", "policy_days", "policy_id", "result_code", "tool"}
 
 
-def add_event(events: list[dict[str, object]], event_type: str, **payload: object) -> None:
-    # TODO: 分配从 1 开始、严格递增的 seq。
-    raise NotImplementedError
+def emit_event(events, *, run_id, node, status, reason_code, details=None):
+    # TODO: 拒绝自由文本 reason_code，执行字段白名单与脱敏，再添加稳定序号/时间。
+    raise NotImplementedError("实现安全事件写入")
 
 
-def run_agent(goal: str, tools: object, max_actions: int = 2) -> dict[str, object]:
-    # TODO: plan -> action -> observation/error -> decision -> finish。
-    raise NotImplementedError
+def replay_events(store, checkpoint_id):
+    # TODO: 从不可变检查点加载事件，保留时间戳并打 replay 标记。
+    raise NotImplementedError("实现检查点重放")
 
 
-def validate_trace(events: list[dict[str, object]]) -> None:
-    # TODO: 每个 action 必须且只能被 observation 或 tool_error 关闭。
-    raise NotImplementedError
+def validate_trace(events):
+    # TODO: 验证连续序号、单一 run_id、允许字段和 action/result 配对。
+    raise NotImplementedError("实现事件不变量")
 
 
 if __name__ == "__main__":
-    raise SystemExit("完成成功、工具超时、动作预算三条运行轨")
+    print("TODO: 完成后运行 python3 solution.py 对照 expected_output.json")

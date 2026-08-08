@@ -4,7 +4,7 @@ import sys
 import unittest
 from pathlib import Path
 
-from solution import demo_rows, reciprocal_rank_fusion, regression_gate, validate_comparable
+from solution import config_hash, demo_rows, reciprocal_rank_fusion, regression_gate, validate_comparable
 
 
 HERE = Path(__file__).resolve().parent
@@ -37,6 +37,26 @@ class ExperimentTests(unittest.TestCase):
         result = regression_gate(demo_rows("baseline"), candidate)
         self.assertFalse(result["passed"])
         self.assertIn("HIGH_RISK_CITATION_BELOW_GATE", result["reasons"])
+
+    def test_failure_missing_frozen_field_does_not_compare(self) -> None:
+        with self.assertRaisesRegex(ValueError, "missing frozen"):
+            validate_comparable({"retrieval_mode": "dense"}, {"retrieval_mode": "hybrid"})
+
+    def test_failure_nan_is_not_hashable_config(self) -> None:
+        with self.assertRaises(ValueError):
+            config_hash({"threshold": float("nan")})
+
+    def test_failure_empty_or_relabelled_required_slice(self) -> None:
+        baseline = demo_rows("baseline")
+        candidate = demo_rows("candidate")
+        for row in candidate:
+            row["slice"] = "standard"
+        with self.assertRaisesRegex(ValueError, "slice membership"):
+            regression_gate(baseline, candidate)
+        for row in baseline:
+            row["slice"] = "standard"
+        with self.assertRaisesRegex(ValueError, "required slice is empty"):
+            regression_gate(baseline, candidate)
 
 
 if __name__ == "__main__":

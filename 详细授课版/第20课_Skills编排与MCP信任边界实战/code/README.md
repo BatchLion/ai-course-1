@@ -1,6 +1,6 @@
-# 第20课配套代码：Skills 与 MCP 信任边界
+# 第20课配套代码：认证来源与最小能力 Skill
 
-本示例故意把 prompt injection 放进工单文本。技能只把它当不可信数据并做风险标记，真正控制流由本地确定性编排决定：固定选择有来源证明的只读工具，再把 Host 权限衰减到本次调用所需最小集合。
+本示例不把工具自报的 URI 当身份。`server_id` 来自可信连接上下文，并与 `tool_name + version` 组成不可含糊的 provenance；完整参数 Schema 同该身份绑定，能力衰减后才允许调用。
 
 ## 运行与测试
 
@@ -10,17 +10,18 @@ python3 solution.py
 python3 -m unittest -q test_solution.py
 ```
 
-预期输出见 `expected_output.json`：恶意片段被识别但未执行；有效权限只有 `read:policy`，工具 provenance 为课程官方白名单 URI。
+稳定输出见 `expected_output.json`。合法身份为 `official-policy/lookup_policy@1.0.0`，有效能力只有 `read:policy`；恶意文本被当作数据，不能改变工具或权限。
 
 ## 代码—讲义对应
 
-- `contains_untrusted_instruction`：数据—指令分离的可观测风险信号。
-- `ToolSpec.provenance` / allowlist：工具来源验证。
-- `attenuate`：子调用不能获得父调用没有的能力。
-- `PolicyLookupSkill.run`：Skill 作为确定性编排，而非自由文本授权器。
+- `AuthenticatedClient`：可信连接提供 server ID，工具描述不能自封官方。
+- `ToolIdentity` / allowlist：Server、工具名和版本三元绑定。
+- `validate_schema`：在 handler 前执行来源绑定的完整 Schema。
+- `attenuate`：子步骤只能缩权，不能扩权。
+- `PolicyLookupSkill`：固定编排控制流，外部文本仅是低信任数据。
 
 ## 故障注入
 
-尝试申请 `write:refund` 会得到 `CAPABILITY_ESCALATION`；直接调用来源为 `external://unknown` 的工具会得到 `UNTRUSTED_PROVENANCE`；从 Host 删除 `read:policy` 会使调用在工具执行前失败。
+注册 `evil-policy/lookup_policy@1.0.0` 同名工具，它不会对模型可见，后端直接调用也得到 `PROVENANCE_DENIED`；给官方工具夹带 `instruction` 字段会得到 `UNKNOWN_FIELD`；请求写权限会得到 `CAPABILITY_ESCALATION`。
 
-正则只能作为教学用风险信号，不是完整注入防护；真正安全性来自不可越过的授权和隔离边界。
+正则只生成风险信号，不承担安全边界；真正边界是认证身份、allowlist、Schema 和能力交集。

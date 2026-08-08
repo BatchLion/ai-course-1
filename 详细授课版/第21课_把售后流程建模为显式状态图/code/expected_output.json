@@ -1,14 +1,17 @@
 {
-  "checkpoint_id": "cp_f9c821de1f65",
-  "completed_nodes": [
-    "classify",
-    "retrieve",
-    "draft",
-    "close"
+  "approval_checkpoint": "cp_5a05918618ad",
+  "event_reasons": [
+    "ROUTE_SELECTED",
+    "TOOL_TIMEOUT_RETRY",
+    "EVIDENCE_FOUND",
+    "APPROVAL_REQUIRED",
+    "APPROVED",
+    "EXECUTED"
   ],
-  "draft": "普通订单可在7天内申请退款 [policy-refund-cn-v3]",
-  "event_count": 4,
+  "final_checkpoint": "cp_196391096ecd",
   "final_status": "closed",
-  "route": "policy",
-  "version": 4
+  "human_route_status": "human_review",
+  "refund_count": 1,
+  "retry_count": 1,
+  "side_effect_id": "rf_001"
 }

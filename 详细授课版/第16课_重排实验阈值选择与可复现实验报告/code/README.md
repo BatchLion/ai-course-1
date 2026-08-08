@@ -18,9 +18,10 @@ python3 -m unittest -q test_solution.py
 - `reciprocal_rank_fusion`：词法/向量候选的可解释融合。
 - `summarize`：质量、关键切片和尾延迟同表比较。
 - `regression_gate`：任一硬门失败即阻断发布。
+- 冻结字段必须完整、test ID 必须唯一；NaN 配置和空高风险切片均 fail closed。
 
 ## 故障注入
 
-把 candidate 的 `dataset_version` 改为 `v2`，比较会在指标计算前失败；把一条 `high_risk` 的 `citation_supported` 改为 `False`，整体召回虽提升，发布门仍会输出 `HIGH_RISK_CITATION_BELOW_GATE`。把最后一条延迟改为 300，会触发 P95 SLA。
+把 candidate 的 `dataset_version` 改为 `v2` 或从双方同时删除它，比较都会在指标计算前失败；把一条 `high_risk` 的 `citation_supported` 改为 `False`，整体召回虽提升，发布门仍会输出 `HIGH_RISK_CITATION_BELOW_GATE`。删除整个高风险切片不会得到“满分”，而会直接阻断。NaN 配置也不得生成哈希。
 
 `starter.py` 保留可比性、RRF 和 gate 三个核心 TODO，课堂上可先写失败测试再实现。

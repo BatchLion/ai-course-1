@@ -1,6 +1,6 @@
-# 第19课配套代码：MCP 生命周期 Mock
+# 第19课配套代码：进程内 JSON-RPC/MCP
 
-该示例不用网络和 SDK，在一个进程内明确 Host/Client/Server 责任：先初始化与能力协商，再发现工具、调用、取消，最后在无在途请求时关闭。它演示协议语义，不冒充真实 MCP 传输实现。
+本目录不用网络和第三方 SDK，但保留真实教学边界：JSON-RPC 2.0 envelope、请求 ID、初始化、完整 `inputSchema`、`tools/list`、`tools/call`、MCP 风格 `content/structuredContent/isError`、协议错误、业务拒绝和取消。
 
 ## 运行与测试
 
@@ -10,17 +10,18 @@ python3 solution.py
 python3 -m unittest -q test_solution.py
 ```
 
-预期输出见 `expected_output.json`，协商结果只包含双方共同支持的 `cancellation` 和 `tools`；客户端最终状态为 `closed`。
+输出与 `expected_output.json` 等价。所有响应保留原请求 ID；非法参数返回 `-32602`，未知方法返回 `-32601`，取消返回 `-32800`，工具业务拒绝使用 `isError=true` 而不是伪装成协议故障。
 
 ## 代码—讲义对应
 
-- `MockMcpServer.initialize`：协议版本和 capability 协商。
-- `list_tools`：发现稳定工具契约。
-- `call_tool`：唯一请求 ID、字段校验、结构化内容与取消。
-- `MockMcpClient`：Host 侧生命周期与连接状态约束。
+- `rpc_result/rpc_error`：JSON-RPC envelope 和请求关联。
+- `ToolDefinition.public`：完整工具名、描述与 `inputSchema`。
+- `MockMcpServer.handle`：initialize、发现、调用和安全错误路由。
+- `call_tool_result`：MCP 风格文本内容与结构化内容并存。
+- `MockMcpClient`：验证 response ID 并发送取消通知。
 
 ## 故障注入
 
-在 initialize 前调用 `list_tools`；复用 `req-001`；请求不存在的工具；或把 `cancelled=True`。分别观察 `NOT_INITIALIZED`、`DUPLICATE_REQUEST_ID`、`TOOL_NOT_FOUND` 和 `REQUEST_CANCELLED`。
+尝试额外字段、未知方法、未知工具、重复 ID、业务超额退款和已取消请求。测试证明协议错误与业务错误分层，错误响应不含栈、本机路径或内部异常文本。
 
-真实部署还需传输层超时、鉴权和进程隔离；这些不在本地 Mock 的能力声明内。
+它仍是进程内教学实现，不声称覆盖真实传输、并发取消或生产鉴权；这些应由正式 MCP SDK 和安全工具中心承担。

@@ -1,23 +1,25 @@
-"""第28课练习起点：公平配对比较和发布决策。"""
+"""第28课练习起点：公平配对与多维发布门。"""
 
 
-FROZEN_KEYS = ("dataset_hash", "test_ids", "preprocess_version", "label_mapping", "metric_version")
+def test_content_hash(cases):
+    # TODO: 验证 test ID 唯一，并由完整 case 内容与顺序计算 SHA-256。
+    raise NotImplementedError("实现内容寻址 test set")
 
 
-def validate_paired_runs(baseline: dict[str, object], candidate: dict[str, object]) -> None:
-    # TODO: test IDs、文本/预处理、标签映射和指标代码必须完全相同。
-    raise NotImplementedError
+def validate_paired_runs(cases, baseline, candidate):
+    # TODO: 校验冻结字段、内容哈希、唯一/完整 prediction ID 集合与标签合同。
+    raise NotImplementedError("实现公平比较守卫")
 
 
-def paired_compare(baseline: dict, candidate: dict, truth: dict[str, str]) -> dict[str, int]:
-    # TODO: 逐题计算 candidate win/loss/tie，而不是只看两个总分。
-    raise NotImplementedError
+def paired_compare(cases, baseline, candidate):
+    # TODO: 按 case_id 建索引逐题配对，输出每题 outcome 与 win/loss/tie 计数。
+    raise NotImplementedError("实现逐 case 比较")
 
 
-def release_decision(baseline: dict, candidate: dict, truth: dict, costs: dict) -> dict[str, object]:
-    # TODO: 同时检查整体增益、关键 slice、P95、成本和 rollback。
-    raise NotImplementedError
+def release_decision(cases, baseline, candidate, costs, episodes, deployment, gates=None):
+    # TODO: 同时应用质量、关键 slice、延迟、月成本、episode 回归和已验证 rollback 门。
+    raise NotImplementedError("实现多维发布决策")
 
 
 if __name__ == "__main__":
-    raise SystemExit("公平协议未验证前，禁止输出 Adopt/Pilot/Reject")
+    print("TODO: 完成后运行 python3 solution.py 对照 expected_output.json")

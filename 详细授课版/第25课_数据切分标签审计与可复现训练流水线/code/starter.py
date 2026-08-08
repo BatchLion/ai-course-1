@@ -1,20 +1,21 @@
-"""第25课练习起点：先审计与切分，再训练简单 Baseline。"""
+"""第25课练习起点：建立完整训练 manifest 与统一分类器接口。"""
 
 
-def audit_records(records: list[dict[str, str]]) -> dict[str, object]:
-    # TODO: 输出重复文本、标签冲突、PII 和样本数。
-    raise NotImplementedError
+def validate_dataset_and_splits(records, split_ids):
+    # TODO: 拒绝重复 ID、跨 split 泄漏、遗漏 ID、空 split 与标签映射不一致。
+    raise NotImplementedError("实现数据与切分审计")
 
 
-def group_split(records: list[dict[str, str]], seed: int = 17) -> dict[str, list[dict[str, str]]]:
-    # TODO: 同一 group_id 只能进入一个集合；固定 seed 结果稳定。
-    raise NotImplementedError
+def build_manifest(records, split_ids, *, model_config=None):
+    # TODO: 绑定数据哈希、全部 split ID/哈希、标签、随机种子、模型/特征/代码/依赖与模型产物。
+    raise NotImplementedError("实现可复现 manifest")
 
 
-def build_manifest(records: list[dict[str, str]], split: dict, seed: int) -> dict[str, object]:
-    # TODO: 绑定数据哈希、标签映射、切分策略、seed 和 train IDs。
-    raise NotImplementedError
+class ClassifierAdapter:
+    def predict(self, text):
+        # TODO: 统一输出 label/probabilities/confidence/model_version/threshold_version。
+        raise NotImplementedError("实现分类器 adapter")
 
 
 if __name__ == "__main__":
-    raise SystemExit("先修完审计问题，再训练 Keyword Baseline")
+    print("TODO: 完成后运行 python3 solution.py 对照 expected_output.json")

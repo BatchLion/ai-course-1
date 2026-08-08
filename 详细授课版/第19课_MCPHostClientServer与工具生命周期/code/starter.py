@@ -1,25 +1,26 @@
-"""第19课练习起点：实现最小 MCP 生命周期 Mock。"""
+"""第19课练习起点：完成进程内 JSON-RPC/MCP 路由。"""
 
 
-class ProtocolError(RuntimeError):
-    def __init__(self, code: str, message: str) -> None:
-        super().__init__(message)
-        self.code = code
+def rpc_result(request_id: object, result: object) -> dict[str, object]:
+    # TODO: 返回 jsonrpc=2.0、原 request id 和 result。
+    raise NotImplementedError
+
+
+def rpc_error(request_id: object, code: int, message: str) -> dict[str, object]:
+    # TODO: 返回安全、稳定且不泄露栈的 JSON-RPC error。
+    raise NotImplementedError
+
+
+def validate_input(schema: dict[str, object], arguments: object) -> None:
+    # TODO: required/type/additionalProperties=false，并拒绝非有限数。
+    raise NotImplementedError
 
 
 class MockMcpServer:
-    def initialize(self, protocol_version: str, requested: set[str]) -> dict:
-        # TODO: 协商共同 capability，拒绝不支持的协议版本。
-        raise NotImplementedError
-
-    def list_tools(self) -> list[dict]:
-        # TODO: 未 initialize 时返回 NOT_INITIALIZED。
-        raise NotImplementedError
-
-    def call_tool(self, request_id: str, name: str, args: dict, *, cancelled: bool = False) -> dict:
-        # TODO: 校验工具、参数、取消状态和 request_id 唯一性。
+    def handle(self, request: object) -> dict[str, object] | None:
+        # TODO: initialize -> tools/list -> tools/call，并处理未知方法、业务错误和取消。
         raise NotImplementedError
 
 
 if __name__ == "__main__":
-    raise SystemExit("完成初始化、发现、调用、取消、关闭五阶段后再运行")
+    raise SystemExit("完成 JSON-RPC envelope、完整 inputSchema、CallToolResult 和安全错误")

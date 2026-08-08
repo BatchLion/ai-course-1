@@ -1,34 +1,119 @@
 {
-  "cancellation_code": "REQUEST_CANCELLED",
-  "client_events": [
-    "initialize",
-    "ready",
-    "tools/list",
-    "tools/call",
-    "tools/call",
-    "closed"
-  ],
-  "client_state": "closed",
-  "handshake": {
-    "capabilities": [
-      "cancellation",
-      "tools"
-    ],
-    "protocol_version": "2025-06-18",
-    "server_name": "course-mock-server"
-  },
-  "result": {
-    "content": [
-      "普通订单可在7天内申请退款"
-    ],
-    "is_error": false,
-    "structured": {
-      "days": 7,
-      "policy_id": "refund-cn-v3"
+  "business_error": {
+    "id": "call-2",
+    "jsonrpc": "2.0",
+    "result": {
+      "content": [
+        {
+          "text": "{\"code\": \"REFUNDED_EXCEEDS_PAID\"}",
+          "type": "text"
+        }
+      ],
+      "isError": true,
+      "structuredContent": {
+        "code": "REFUNDED_EXCEEDS_PAID"
+      }
     }
   },
-  "tool_names": [
-    "lookup_policy",
-    "remaining_refund"
-  ]
+  "cancelled": {
+    "error": {
+      "code": -32800,
+      "message": "Request cancelled"
+    },
+    "id": "call-5",
+    "jsonrpc": "2.0"
+  },
+  "handshake": {
+    "id": "init-1",
+    "jsonrpc": "2.0",
+    "result": {
+      "capabilities": {
+        "cancellation": {},
+        "tools": {}
+      },
+      "protocolVersion": "2025-06-18",
+      "serverInfo": {
+        "name": "course-mock-server",
+        "version": "1.0.0"
+      }
+    }
+  },
+  "invalid_params": {
+    "error": {
+      "code": -32602,
+      "message": "unknown field: instruction"
+    },
+    "id": "call-3",
+    "jsonrpc": "2.0"
+  },
+  "success": {
+    "id": "call-1",
+    "jsonrpc": "2.0",
+    "result": {
+      "content": [
+        {
+          "text": "{\"days\": 7, \"found\": true, \"policy_id\": \"refund-cn-v3\"}",
+          "type": "text"
+        }
+      ],
+      "isError": false,
+      "structuredContent": {
+        "days": 7,
+        "found": true,
+        "policy_id": "refund-cn-v3"
+      }
+    }
+  },
+  "tool_definitions": {
+    "id": "list-1",
+    "jsonrpc": "2.0",
+    "result": {
+      "tools": [
+        {
+          "description": "按主题查询售后政策",
+          "inputSchema": {
+            "additionalProperties": false,
+            "properties": {
+              "topic": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "topic"
+            ],
+            "type": "object"
+          },
+          "name": "lookup_policy"
+        },
+        {
+          "description": "计算剩余可退金额",
+          "inputSchema": {
+            "additionalProperties": false,
+            "properties": {
+              "paid": {
+                "type": "number"
+              },
+              "refunded": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "paid",
+              "refunded"
+            ],
+            "type": "object"
+          },
+          "name": "remaining_refund"
+        }
+      ]
+    }
+  },
+  "unknown_method": {
+    "error": {
+      "code": -32601,
+      "message": "Method not found"
+    },
+    "id": "call-4",
+    "jsonrpc": "2.0"
+  }
 }

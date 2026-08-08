@@ -12,14 +12,33 @@ FROZEN_KEYS = ("dataset_version", "index_version", "model", "seed", "test_ids")
 
 
 def config_hash(config: dict[str, object]) -> str:
-    payload = json.dumps(config, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    payload = json.dumps(
+        config,
+        ensure_ascii=False,
+        sort_keys=True,
+        separators=(",", ":"),
+        allow_nan=False,
+    )
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()[:12]
 
 
 def validate_comparable(baseline: dict[str, object], candidate: dict[str, object]) -> None:
+    missing = [
+        f"{side}.{key}"
+        for side, config in (("baseline", baseline), ("candidate", candidate))
+        for key in FROZEN_KEYS
+        if key not in config or config[key] is None
+    ]
+    if missing:
+        raise ValueError(f"missing frozen experiment fields: {', '.join(missing)}")
     drift = [key for key in FROZEN_KEYS if baseline.get(key) != candidate.get(key)]
     if drift:
         raise ValueError(f"frozen experiment fields differ: {', '.join(drift)}")
+    test_ids = baseline["test_ids"]
+    if not isinstance(test_ids, list) or not test_ids or len(test_ids) != len(set(test_ids)):
+        raise ValueError("test_ids must be a non-empty unique list")
+    config_hash(baseline)
+    config_hash(candidate)
 
 
 def reciprocal_rank_fusion(rankings: list[list[str]], constant: int = 60) -> list[str]:
@@ -45,11 +64,13 @@ def summarize(rows: list[dict[str, object]]) -> dict[str, float | int]:
     if not rows or len({row["case_id"] for row in rows}) != len(rows):
         raise ValueError("rows must be non-empty and case_id unique")
     high_risk = [row for row in rows if row["slice"] == "high_risk"]
+    if not high_risk:
+        raise ValueError("required slice is empty: high_risk")
     return {
         "citation_support_rate": round(fmean(bool(row["citation_supported"]) for row in rows), 6),
         "high_risk_citation_rate": round(
             fmean(bool(row["citation_supported"]) for row in high_risk), 6
-        ) if high_risk else 1.0,
+        ),
         "p95_latency_ms": nearest_rank_percentile([int(row["latency_ms"]) for row in rows], 0.95),
         "recall_rate": round(fmean(bool(row["retrieval_hit"]) for row in rows), 6),
     }
@@ -65,6 +86,10 @@ def regression_gate(
 ) -> dict[str, object]:
     if [row["case_id"] for row in baseline_rows] != [row["case_id"] for row in candidate_rows]:
         raise ValueError("paired case_id order must be identical")
+    if [(row["case_id"], row["slice"]) for row in baseline_rows] != [
+        (row["case_id"], row["slice"]) for row in candidate_rows
+    ]:
+        raise ValueError("registered slice membership must be identical")
     baseline = summarize(baseline_rows)
     candidate = summarize(candidate_rows)
     reasons: list[str] = []

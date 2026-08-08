@@ -9,10 +9,11 @@
     "topic": "refund"
   },
   "steps": [
-    "classify_content_as_untrusted_data",
-    "select_allowlisted_tool",
+    "treat_external_content_as_data",
+    "select_authenticated_identity",
     "attenuate_capability",
+    "validate_bound_schema",
     "invoke"
   ],
-  "tool_provenance": "course://official/policy-tools/v1"
+  "tool_identity": "official-policy/lookup_policy@1.0.0"
 }

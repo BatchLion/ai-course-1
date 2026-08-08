@@ -17,10 +17,11 @@ python3 -m unittest -q test_solution.py
 - `AccessController.allowed`：角色、工具和资源队列的默认拒绝。
 - `preview` / `approve` / `execute`：确认门与权限升级边界。
 - `idempotency_key`：网络重试不重复扣款。
+- `consumed_previews`：批准对象原子单次消费；换 key 也不能制造第二笔退款。
 - `_record` / `redact`：结构化且不泄露邮箱的审计证据。
 
 ## 故障注入
 
-将客服的 queue 改成 `cn-west`，预览会被 `DEFAULT_DENY`；省略 approve 直接执行会得到 `APPROVAL_REQUIRED`；用两个不同 idempotency key 执行同一预览可观察为什么生产设计还应把业务请求 ID 与预览绑定得更严格。
+将客服的 queue 改成 `cn-west`，预览会被 `DEFAULT_DENY`；省略 approve 直接执行会得到 `APPROVAL_REQUIRED`；先用 `key-1` 成功执行，再用 `key-2` 执行同一预览会得到 `PREVIEW_ALREADY_CONSUMED`，交易数仍为 1。
 
 `starter.py` 只保留三阶段接口，适合先写权限、未批准和重复重试测试再补代码。

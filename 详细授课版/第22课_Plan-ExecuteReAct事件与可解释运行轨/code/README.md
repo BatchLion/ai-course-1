@@ -1,27 +1,31 @@
-# 第22课配套代码：Plan-Execute/ReAct 事件轨
+# 第22课配套代码：安全事件、检查点与可重放运行轨
 
-示例把 Agent 的计划、动作、观察、决策摘要、完成或失败都写成稳定事件。成功轨可重放最终答案；超时轨能直接定位首个失败工具，不依赖自然语言猜测。
+本例演示 Plan-Execute/ReAct 的工程化事件合同：日志只接受白名单字段，`reason_code` 必须来自枚举；原始目标、完整观察、令牌和个人信息不进入日志。成功与失败轨都可校验，内容寻址检查点可在不改动原时间戳的情况下重放。
 
 ## 运行与测试
 
+在仓库根目录进入本课 `code` 目录后执行：
+
 ```bash
-cd "详细授课版/第22课_Plan-ExecuteReAct事件与可解释运行轨/code"
 python3 solution.py
 python3 -m unittest -q test_solution.py
 ```
 
-`expected_output.json` 同时包含成功时间线和 `TOOL_TIMEOUT` 失败时间线，便于课堂逐事件讲解。
+第一条命令的稳定 JSON 应与 `expected_output.json` 完全一致；第二条覆盖成功、工具失败、安全字段不变量、未知原因码、未闭合动作和检查点重放。
 
 ## 代码—讲义对应
 
-- `run_agent`：Plan-Execute 骨架和 ReAct 的行动—观察循环。
-- `add_event`：严格递增序号与结构化 payload。
-- `validate_trace`：每个 action 必须由 observation 或 error 闭合。
-- `replay_answer`：只用冻结事件重建最终结果。
-- `root_cause`：失败工具、动作 ID 和错误码组成根因时间线。
+- `emit_event`：对应“事件不是调试字符串”，统一序号、节点、状态、受控原因码和确定性时间。
+- `_safe_details` / `redact_text`：对应“最小必要记录”，先白名单、再脱敏，拒绝原始 prompt/observation。
+- `TraceStore` / `replay_events`：对应 checkpoint 与 replay；快照内容寻址、深拷贝、保留原始时间线。
+- `validate_trace`：对应 action 必须被 success/error 闭合，以及单一运行 ID、字段集合、原因码等工程不变量。
+- `replay_answer`：只用获准的政策 ID 与天数重建答案，不依赖隐藏内存。
 
 ## 故障注入
 
-使用 `MockTools(fail_lookup=True)` 得到可审计超时；把 `max_actions` 设为 1，在任何工具调用前触发预算失败；删除一条 `observation_received`，`validate_trace` 会输出 `ACTION_WITHOUT_OBSERVATION`。
+- `MockTools(fail_lookup=True)` 生成受控的 `TOOL_TIMEOUT`，不会把异常堆栈或参数写入事件。
+- 把 `max_actions` 设为 1，得到 `ACTION_BUDGET_EXCEEDED`。
+- 向 `emit_event` 传入 `raw_prompt` 或自由文本原因码，验证安全合同会立即拒绝。
+- 删除 `TOOL_SUCCEEDED` 事件，`validate_trace` 会报 `ACTION_WITHOUT_RESULT`。
 
-真实系统还应记录 trace ID、耗时、输入输出哈希和脱敏策略；本例专注事件顺序与可重放不变量。
+课堂可进一步讨论：生产系统中的访问控制、保留期限、密钥轮换、跨服务 trace 关联和符合隐私法规的删除策略。

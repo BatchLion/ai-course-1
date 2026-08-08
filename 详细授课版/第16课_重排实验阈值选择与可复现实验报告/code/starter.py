@@ -5,7 +5,7 @@ FROZEN_KEYS = ("dataset_version", "index_version", "model", "seed", "test_ids")
 
 
 def validate_comparable(baseline: dict[str, object], candidate: dict[str, object]) -> None:
-    # TODO: 任一冻结字段漂移都必须拒绝比较。
+    # TODO: 字段缺失、值漂移、重复 test ID、NaN 都必须拒绝比较。
     raise NotImplementedError
 
 
@@ -15,7 +15,7 @@ def reciprocal_rank_fusion(rankings: list[list[str]], constant: int = 60) -> lis
 
 
 def regression_gate(baseline_rows: list[dict], candidate_rows: list[dict]) -> dict:
-    # TODO: 同时检查 recall 回归、高风险引用门和 P95 SLA。
+    # TODO: 同时检查 recall 回归、高风险引用门和 P95 SLA；必需切片为空时 fail closed。
     raise NotImplementedError
 
 

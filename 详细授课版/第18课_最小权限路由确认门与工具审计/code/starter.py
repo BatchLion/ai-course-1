@@ -20,7 +20,7 @@ class RefundWorkflow:
         raise NotImplementedError
 
     def execute(self, actor: Actor, preview_id: str, idempotency_key: str) -> dict:
-        # TODO: 未批准默认拒绝；同 key 重试不得产生第二笔交易。
+        # TODO: 未批准默认拒绝；同 key 安全回放；不同 key 也不能再次消费已批准 preview。
         raise NotImplementedError
 
 

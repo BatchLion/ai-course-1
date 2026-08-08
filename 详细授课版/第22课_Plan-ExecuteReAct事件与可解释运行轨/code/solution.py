@@ -1,8 +1,95 @@
-"""第22课：Plan-Execute/ReAct 的结构化事件、失败时间线与重放。"""
+"""第22课：最小化事件、安全原因码、检查点与确定性重放。"""
 
 from __future__ import annotations
 
+import copy
+import hashlib
 import json
+import re
+
+
+REASON_CODES = {
+    "PLAN_READY",
+    "TOOL_STARTED",
+    "TOOL_SUCCEEDED",
+    "TOOL_TIMEOUT",
+    "ANSWER_READY",
+    "RUN_COMPLETED",
+    "ACTION_BUDGET_EXCEEDED",
+}
+ALLOWED_DETAIL_KEYS = {
+    "action_id",
+    "intent",
+    "policy_days",
+    "policy_id",
+    "result_code",
+    "tool",
+}
+SAFE_EVENT_KEYS = {"details", "node", "reason_code", "replay", "run_id", "seq", "status", "ts_ms"}
+
+
+def redact_text(value: str) -> str:
+    """对即使获准记录的字符串再做一层确定性脱敏。"""
+    value = re.sub(r"[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}", "[REDACTED_EMAIL]", value)
+    value = re.sub(r"(?<!\d)1\d{10}(?!\d)", "[REDACTED_PHONE]", value)
+    value = re.sub(r"(?i)bearer\s+[a-z0-9._-]+", "Bearer [REDACTED_TOKEN]", value)
+    return value
+
+
+def _safe_details(details: dict[str, object]) -> dict[str, object]:
+    unknown = set(details) - ALLOWED_DETAIL_KEYS
+    if unknown:
+        raise ValueError(f"UNSAFE_DETAIL_FIELDS:{','.join(sorted(unknown))}")
+    safe: dict[str, object] = {}
+    for key, value in details.items():
+        if not isinstance(value, (str, int, bool)) or isinstance(value, float):
+            raise ValueError(f"UNSAFE_DETAIL_TYPE:{key}")
+        safe[key] = redact_text(value) if isinstance(value, str) else value
+    return safe
+
+
+def emit_event(
+    events: list[dict[str, object]],
+    *,
+    run_id: str,
+    node: str,
+    status: str,
+    reason_code: str,
+    details: dict[str, object] | None = None,
+) -> None:
+    if reason_code not in REASON_CODES:
+        raise ValueError("UNKNOWN_REASON_CODE")
+    events.append(
+        {
+            "details": _safe_details(details or {}),
+            "node": node,
+            "reason_code": reason_code,
+            "replay": False,
+            "run_id": run_id,
+            "seq": len(events) + 1,
+            "status": status,
+            "ts_ms": 1_000 + len(events) * 10,
+        }
+    )
+
+
+class TraceStore:
+    """进程内内容寻址检查点；存取时深拷贝，避免调用方篡改。"""
+
+    def __init__(self) -> None:
+        self._snapshots: dict[str, list[dict[str, object]]] = {}
+
+    def save(self, events: list[dict[str, object]]) -> str:
+        validate_trace(events)
+        encoded = json.dumps(events, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+        checkpoint_id = "trace_" + hashlib.sha256(encoded.encode("utf-8")).hexdigest()[:12]
+        self._snapshots[checkpoint_id] = copy.deepcopy(events)
+        return checkpoint_id
+
+    def load(self, checkpoint_id: str) -> list[dict[str, object]]:
+        if checkpoint_id not in self._snapshots:
+            raise KeyError("CHECKPOINT_NOT_FOUND")
+        return copy.deepcopy(self._snapshots[checkpoint_id])
 
 
 class MockTools:
@@ -15,78 +102,96 @@ class MockTools:
         return {"days": 7, "policy_id": "refund-cn-v3", "topic": topic}
 
 
-def add_event(events: list[dict[str, object]], event_type: str, **payload: object) -> None:
-    events.append({"seq": len(events) + 1, "type": event_type, **payload})
-
-
 def run_agent(goal: str, tools: MockTools, max_actions: int = 2) -> dict[str, object]:
-    plan = ["lookup_policy", "compose_answer"]
+    """原始 goal 只参与意图选择，绝不进入事件或检查点。"""
+    run_id = "run_" + hashlib.sha256(goal.encode("utf-8")).hexdigest()[:8]
     events: list[dict[str, object]] = []
-    add_event(events, "plan_created", goal=goal, steps=plan)
-    if max_actions < len(plan):
-        add_event(events, "run_failed", code="ACTION_BUDGET_EXCEEDED")
-        return {"events": events, "root_cause": {"code": "ACTION_BUDGET_EXCEEDED", "step": "plan"}, "status": "failed"}
+    emit_event(events, run_id=run_id, node="plan", status="ok", reason_code="PLAN_READY", details={"intent": "refund_policy"})
+    if max_actions < 2:
+        emit_event(events, run_id=run_id, node="plan", status="failed", reason_code="ACTION_BUDGET_EXCEEDED", details={"result_code": "ACTION_BUDGET_EXCEEDED"})
+        return {"answer": None, "events": events, "status": "failed"}
 
-    add_event(events, "action_started", action_id="a1", tool="lookup_policy")
+    emit_event(events, run_id=run_id, node="lookup", status="started", reason_code="TOOL_STARTED", details={"action_id": "a1", "tool": "lookup_policy"})
     try:
         policy = tools.lookup_policy("refund")
-    except TimeoutError as error:
-        add_event(events, "tool_error", action_id="a1", code=str(error), tool="lookup_policy")
-        add_event(events, "run_failed", code="TOOL_TIMEOUT")
-        return {"events": events, "root_cause": {"action_id": "a1", "code": "TOOL_TIMEOUT", "tool": "lookup_policy"}, "status": "failed"}
-    add_event(events, "observation_received", action_id="a1", observation=policy)
-    add_event(events, "decision_summary", basis="policy evidence found", next="compose_answer")
-
-    add_event(events, "action_started", action_id="a2", tool="compose_answer")
+    except TimeoutError:
+        emit_event(events, run_id=run_id, node="lookup", status="failed", reason_code="TOOL_TIMEOUT", details={"action_id": "a1", "result_code": "TOOL_TIMEOUT", "tool": "lookup_policy"})
+        return {"answer": None, "events": events, "status": "failed"}
+    emit_event(
+        events,
+        run_id=run_id,
+        node="lookup",
+        status="ok",
+        reason_code="TOOL_SUCCEEDED",
+        details={"action_id": "a1", "policy_days": int(policy["days"]), "policy_id": str(policy["policy_id"]), "result_code": "OK", "tool": "lookup_policy"},
+    )
     answer = f"普通订单可在{policy['days']}天内申请退款 [{policy['policy_id']}]"
-    add_event(events, "observation_received", action_id="a2", observation={"answer": answer})
-    add_event(events, "decision_summary", basis="answer contains direct citation", next="finish")
-    add_event(events, "run_completed", answer=answer)
+    emit_event(events, run_id=run_id, node="compose", status="ok", reason_code="ANSWER_READY", details={"policy_days": int(policy["days"]), "policy_id": str(policy["policy_id"])})
+    emit_event(events, run_id=run_id, node="finish", status="completed", reason_code="RUN_COMPLETED", details={"result_code": "OK"})
     return {"answer": answer, "events": events, "status": "completed"}
 
 
 def validate_trace(events: list[dict[str, object]]) -> None:
-    if [event["seq"] for event in events] != list(range(1, len(events) + 1)):
+    if not events or [event.get("seq") for event in events] != list(range(1, len(events) + 1)):
         raise ValueError("NON_MONOTONIC_SEQUENCE")
-    pending: set[str] = set()
+    run_ids = {event.get("run_id") for event in events}
+    if len(run_ids) != 1:
+        raise ValueError("MIXED_RUN_IDS")
+    open_actions: set[str] = set()
     for event in events:
-        if event["type"] == "action_started":
-            action_id = str(event["action_id"])
-            if pending:
-                raise ValueError("ACTION_WITHOUT_OBSERVATION")
-            pending.add(action_id)
-        elif event["type"] in {"observation_received", "tool_error"}:
-            action_id = str(event["action_id"])
-            if action_id not in pending:
-                raise ValueError("ORPHAN_OBSERVATION")
-            pending.remove(action_id)
-    if pending:
-        raise ValueError("ACTION_WITHOUT_OBSERVATION")
+        if set(event) != SAFE_EVENT_KEYS:
+            raise ValueError("UNSAFE_EVENT_FIELDS")
+        if event["reason_code"] not in REASON_CODES:
+            raise ValueError("UNKNOWN_REASON_CODE")
+        if not isinstance(event["ts_ms"], int) or not isinstance(event["replay"], bool):
+            raise ValueError("INVALID_EVENT_TYPE")
+        _safe_details(dict(event["details"]))
+        reason = event["reason_code"]
+        action_id = event["details"].get("action_id")
+        if reason == "TOOL_STARTED":
+            if action_id in open_actions:
+                raise ValueError("DUPLICATE_ACTION_START")
+            open_actions.add(str(action_id))
+        elif reason in {"TOOL_SUCCEEDED", "TOOL_TIMEOUT"}:
+            if str(action_id) not in open_actions:
+                raise ValueError("ORPHAN_TOOL_RESULT")
+            open_actions.remove(str(action_id))
+    if open_actions:
+        raise ValueError("ACTION_WITHOUT_RESULT")
+
+
+def replay_events(store: TraceStore, checkpoint_id: str) -> list[dict[str, object]]:
+    events = store.load(checkpoint_id)
+    for event in events:
+        event["replay"] = True
+    validate_trace(events)
+    return events
 
 
 def replay_answer(events: list[dict[str, object]]) -> str | None:
     validate_trace(events)
-    completed = [event for event in events if event["type"] == "run_completed"]
-    return str(completed[-1]["answer"]) if completed else None
+    ready = [event for event in events if event["reason_code"] == "ANSWER_READY"]
+    if not ready:
+        return None
+    details = ready[-1]["details"]
+    return f"普通订单可在{details['policy_days']}天内申请退款 [{details['policy_id']}]"
 
 
 def main() -> None:
-    success = run_agent("回答退款期并引用政策", MockTools())
-    failure = run_agent("回答退款期并引用政策", MockTools(fail_lookup=True))
-    validate_trace(success["events"])
-    validate_trace(failure["events"])
+    sensitive_goal = "回答 alice@example.com、13800138000 的退款期；Bearer secret-123"
+    success = run_agent(sensitive_goal, MockTools())
+    failure = run_agent(sensitive_goal, MockTools(fail_lookup=True))
+    store = TraceStore()
+    checkpoint_id = store.save(success["events"])
+    replayed = replay_events(store, checkpoint_id)
     output = {
-        "failure": {
-            "event_types": [event["type"] for event in failure["events"]],
-            "root_cause": failure["root_cause"],
-            "status": failure["status"],
-        },
-        "success": {
-            "answer": success["answer"],
-            "event_types": [event["type"] for event in success["events"]],
-            "replayed_answer": replay_answer(success["events"]),
-            "status": success["status"],
-        },
+        "checkpoint_id": checkpoint_id,
+        "failure_reason": failure["events"][-1]["reason_code"],
+        "logged_sensitive_value": any(secret in json.dumps(success["events"], ensure_ascii=False) for secret in ("alice@example.com", "13800138000", "secret-123")),
+        "reason_codes": [event["reason_code"] for event in success["events"]],
+        "replay_preserved_timestamps": [event["ts_ms"] for event in replayed] == [event["ts_ms"] for event in success["events"]],
+        "replayed_answer": replay_answer(replayed),
+        "status": success["status"],
     }
     print(json.dumps(output, ensure_ascii=False, sort_keys=True, indent=2))
 

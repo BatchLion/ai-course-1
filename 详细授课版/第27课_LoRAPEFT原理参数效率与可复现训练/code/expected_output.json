@@ -6,12 +6,37 @@
     3.6,
     4.0
   ],
+  "load_result": {
+    "base_model": "course/mock-transformer@rev-a1",
+    "checkpoint_verified": true,
+    "manifest_id": "adapter_463179a8478f7f5a",
+    "target_modules": [
+      "q_proj",
+      "v_proj"
+    ]
+  },
   "manifest": {
-    "base_model_id": "course/mock-transformer",
-    "base_revision": "rev-a1",
-    "dataset_hash": "tickets-sha256-8f3a",
+    "artifact": {
+      "checkpoint_sha256": "603dbb0863bba28f444a171a738eab78fa81379a77b820d82182beec81f4560c",
+      "serialization": "toy_bytes_v1"
+    },
+    "artifact_type": "toy_lora_adapter",
+    "base_model": {
+      "id": "course/mock-transformer",
+      "revision": "rev-a1"
+    },
+    "data": {
+      "dataset_sha256": "c6c9de8b72860ec2d7b74f681c1d00e2b6bdadb29aaaf3d59c0d823a9e431371",
+      "split_ids_sha256": "5b4e4503dd0ceb5c9b43bf013b700837d93e7cccf18fd3ce3c96b97dbfedf8df"
+    },
+    "format_version": "peft-manifest-v1",
+    "libraries": {
+      "peft": "0.14.0",
+      "transformers": "4.48.0"
+    },
     "lora": {
       "alpha": 2,
+      "bias": "none",
       "dropout": 0.05,
       "rank": 1,
       "target_modules": [
@@ -19,14 +44,34 @@
         "v_proj"
       ]
     },
-    "manifest_id": "adapter_ba6487b59c",
-    "prompt_template": "<TICKET>{text}</TICKET><INTENT>",
-    "seed": 17
+    "manifest_id": "adapter_463179a8478f7f5a",
+    "task": {
+      "label_mapping": {
+        "refund": 0,
+        "shipping": 1
+      },
+      "prompt_template": "<TICKET>{text}</TICKET><INTENT>"
+    },
+    "teaching_boundary": "toy_checkpoint_not_a_trained_language_model",
+    "tokenizer": {
+      "id": "course/mock-tokenizer",
+      "revision": "tok-b2"
+    },
+    "training": {
+      "args": {
+        "batch_size": 8,
+        "epochs": 3,
+        "gradient_accumulation_steps": 4,
+        "learning_rate": "2e-4",
+        "max_length": 256,
+        "optimizer": "adamw_torch"
+      },
+      "seed": 17
+    }
   },
   "parameter_counts": {
     "adapter": 12,
     "adapter_to_base_ratio": 0.375,
     "base": 32
-  },
-  "teaching_boundary": "toy_matrix_not_a_trained_language_model"
+  }
 }

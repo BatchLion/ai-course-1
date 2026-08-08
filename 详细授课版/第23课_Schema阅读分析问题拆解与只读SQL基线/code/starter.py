@@ -1,18 +1,20 @@
-"""第23课练习起点：完成指标口径和只读 SQL 执行器。"""
+"""第23课练习起点：实现只读、参数化退款率 SQL。"""
+
+REFUND_RATE_SQL = """
+-- TODO: 先把“退款订单”定义为至少一笔成功退款的唯一订单，
+-- 再用 [start, end) 半开区间统计已支付订单，最后加 LIMIT。
+""".strip()
 
 
-ALLOWED_TABLES = {"customers", "orders"}
+def open_read_only(path):
+    # TODO: 使用 SQLite URI mode=ro，并启用 PRAGMA query_only。
+    raise NotImplementedError("实现只读连接")
 
 
-def validate_read_only_sql(sql: str, allowed_tables: set[str] = ALLOWED_TABLES) -> list[str]:
-    # TODO: 单语句、SELECT/WITH、禁写关键字、表白名单。
-    raise NotImplementedError
-
-
-def metric_query() -> str:
-    # TODO: LEFT JOIN 后按 tier 聚合；只对 paid 求和；NULL 归零。
-    raise NotImplementedError
+def query_refund_rate(path, start_inclusive, end_exclusive, *, limit=20):
+    # TODO: 校验边界，用绑定参数执行固定 SQL，并返回稳定字段。
+    raise NotImplementedError("实现退款率查询")
 
 
 if __name__ == "__main__":
-    raise SystemExit("先写 grain/口径卡，再补 SQL 和只读防线")
+    print("TODO: 完成后运行 python3 solution.py 对照 expected_output.json")

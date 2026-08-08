@@ -1,5 +1,6 @@
 {
   "adapter_contract_sample": {
+    "confidence": 0.85,
     "fallback_action": "none",
     "label": "policy",
     "model_version": "lora-r4-c07",
@@ -21,19 +22,106 @@
       "p95_ms": 180.0
     }
   },
+  "episodes": {
+    "baseline": {
+      "episode_set_hash": "episodes-sha256-a1",
+      "fallback_rate": 0.05,
+      "tool_error_rate": 0.02,
+      "unsafe_action_rate": 0.0
+    },
+    "candidate": {
+      "episode_set_hash": "episodes-sha256-a1",
+      "fallback_rate": 0.04,
+      "tool_error_rate": 0.025,
+      "unsafe_action_rate": 0.0
+    }
+  },
   "paired": {
-    "candidate_loss": 1,
-    "candidate_win": 3,
-    "tie": 4
+    "cases": [
+      {
+        "baseline_correct": true,
+        "baseline_label": "policy",
+        "candidate_correct": true,
+        "candidate_label": "policy",
+        "case_id": "q1",
+        "outcome": "tie"
+      },
+      {
+        "baseline_correct": false,
+        "baseline_label": "other",
+        "candidate_correct": true,
+        "candidate_label": "policy",
+        "case_id": "q2",
+        "outcome": "candidate_win"
+      },
+      {
+        "baseline_correct": true,
+        "baseline_label": "fraud",
+        "candidate_correct": true,
+        "candidate_label": "fraud",
+        "case_id": "q3",
+        "outcome": "tie"
+      },
+      {
+        "baseline_correct": false,
+        "baseline_label": "other",
+        "candidate_correct": true,
+        "candidate_label": "policy",
+        "case_id": "q4",
+        "outcome": "candidate_win"
+      },
+      {
+        "baseline_correct": true,
+        "baseline_label": "complaint",
+        "candidate_correct": false,
+        "candidate_label": "policy",
+        "case_id": "q5",
+        "outcome": "candidate_loss"
+      },
+      {
+        "baseline_correct": true,
+        "baseline_label": "other",
+        "candidate_correct": true,
+        "candidate_label": "other",
+        "case_id": "q6",
+        "outcome": "tie"
+      },
+      {
+        "baseline_correct": false,
+        "baseline_label": "other",
+        "candidate_correct": true,
+        "candidate_label": "policy",
+        "case_id": "q7",
+        "outcome": "candidate_win"
+      },
+      {
+        "baseline_correct": true,
+        "baseline_label": "complaint",
+        "candidate_correct": true,
+        "candidate_label": "complaint",
+        "case_id": "q8",
+        "outcome": "tie"
+      }
+    ],
+    "counts": {
+      "candidate_loss": 1,
+      "candidate_win": 3,
+      "tie": 4
+    }
   },
   "release": {
     "baseline_accuracy": 0.625,
     "candidate_accuracy": 0.875,
     "candidate_complaint_recall": 0.5,
+    "cost_delta_monthly": 1000.0,
+    "cost_ratio": 1.833333,
     "decision": "PILOT_POLICY_5_PERCENT",
+    "pilot_percent": 5,
     "reasons": [
       "COMPLAINT_RECALL_BELOW_GATE"
     ],
-    "rollback_model": "baseline-b01"
-  }
+    "rollback_model": "baseline-b01",
+    "rollback_verified": true
+  },
+  "test_content_hash": "9d7e790451d077d1824750f06a9ef5b6b5a36fe2e211d3f5e963ff8207dfb127"
 }

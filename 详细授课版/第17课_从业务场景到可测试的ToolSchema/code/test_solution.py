@@ -32,6 +32,16 @@ class ToolSchemaTests(unittest.TestCase):
         self.assertEqual(order, before)
         self.assertEqual(result.code, "AMOUNT_EXCEEDS_REMAINING")
 
+    def test_failure_rejects_non_finite_boolean_and_excess_precision(self) -> None:
+        for value in (float("nan"), float("inf"), float("-inf"), True, 1.001):
+            with self.subTest(value=value):
+                with self.assertRaises(ValueError):
+                    draft_refund(ORDER, {"amount": value, "currency": "CNY", "reason": "late"})
+
+    def test_invariant_money_is_exact_decimal_text(self) -> None:
+        result = draft_refund(ORDER, {"amount": 0.1, "currency": "CNY", "reason": "late"})
+        self.assertEqual(result.data["amount"], "0.10")
+
 
 if __name__ == "__main__":
     unittest.main()

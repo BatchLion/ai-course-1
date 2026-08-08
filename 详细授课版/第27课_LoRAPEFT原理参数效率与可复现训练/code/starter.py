@@ -1,20 +1,20 @@
-"""第27课练习起点：实现 LoRA 的低秩增量前向（教学 toy）。"""
+"""第27课练习起点：LoRA 数学与可验证 PEFT manifest。"""
 
 
-def matvec(matrix: list[list[float]], vector: list[float]) -> list[float]:
-    # TODO: 先校验形状，再计算矩阵向量乘。
-    raise NotImplementedError
+def lora_forward(base, a, b, vector, alpha):
+    # TODO: 验证矩阵形状，实现 W x + (alpha/r) B A x，且不得修改 base。
+    raise NotImplementedError("实现 LoRA 前向")
 
 
-def lora_forward(base: list[list[float]], a: list[list[float]], b: list[list[float]], vector: list[float], alpha: float) -> list[float]:
-    # TODO: W x + (alpha / rank) B A x；不得修改 W。
-    raise NotImplementedError
+def adapter_manifest(config, *, dataset_sha256, split_ids_sha256, checkpoint):
+    # TODO: 绑定 base/tokenizer 修订、库版本、标签/模板、训练参数、数据/切分与 checkpoint 哈希。
+    raise NotImplementedError("实现完整 adapter manifest")
 
 
-def adapter_manifest(config: dict[str, object], dataset_hash: str) -> dict[str, object]:
-    # TODO: 绑定 base revision、LoRA 配置、模板、数据哈希与 seed。
-    raise NotImplementedError
+def load_adapter(manifest, runtime, checkpoint):
+    # TODO: 加载前逐字段兼容校验并从 checkpoint 内容重算 SHA-256。
+    raise NotImplementedError("实现兼容性加载")
 
 
 if __name__ == "__main__":
-    raise SystemExit("本文件只演示低秩机制，不代表已训练真实语言模型")
+    print("TODO: 完成后运行 python3 solution.py 对照 expected_output.json")

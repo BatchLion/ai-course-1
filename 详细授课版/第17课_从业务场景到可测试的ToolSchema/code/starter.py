@@ -13,12 +13,12 @@ class ToolResult:
 
 
 def validate_args(schema: dict[str, object], args: dict[str, object]) -> None:
-    # TODO: required、type、enum、exclusiveMinimum、additionalProperties=false。
+    # TODO: required、type、enum、exclusiveMinimum、additionalProperties=false，并拒绝 NaN/Infinity/bool。
     raise NotImplementedError
 
 
 def draft_refund(order: dict[str, object], args: dict[str, object]) -> ToolResult:
-    # TODO: 先结构校验，再读取可信订单做语义校验；不得修改 order。
+    # TODO: 用 Decimal 做金额校验，再读取可信订单做语义校验；不得修改 order。
     raise NotImplementedError
 
 

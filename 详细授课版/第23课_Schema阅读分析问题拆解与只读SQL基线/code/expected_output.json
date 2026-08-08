@@ -1,23 +1,24 @@
 {
-  "metric_contract": {
-    "grain": "one row per customer tier",
-    "order_count": "all joined orders; customers without orders remain in the tier",
-    "paid_revenue": "SUM(amount) only where status=paid; NULL becomes 0"
+  "interval": {
+    "end_exclusive": "2026-08-01T00:00:00",
+    "start_inclusive": "2026-07-01T00:00:00"
   },
+  "query_only": true,
+  "refund_definition": "distinct order with at least one succeeded refund / paid orders",
   "rows": [
     {
-      "order_count": 2,
-      "paid_revenue": 150.0,
-      "tier": "gold"
+      "city": "上海",
+      "paid_orders": 2,
+      "refund_rate": 0.5,
+      "refunded_orders": 1
     },
     {
-      "order_count": 1,
-      "paid_revenue": 0.0,
-      "tier": "standard"
+      "city": "北京",
+      "paid_orders": 1,
+      "refund_rate": 1.0,
+      "refunded_orders": 1
     }
   ],
-  "source_tables": [
-    "customers",
-    "orders"
-  ]
+  "sql_has_limit": true,
+  "uses_bound_parameters": true
 }

@@ -1,19 +1,25 @@
-"""第21课练习起点：完成显式售后状态图。"""
+"""第21课练习起点：实现可恢复 Support Graph。"""
 
 
-def initial_state(ticket_id: str, text: str) -> dict[str, object]:
-    return {"ticket_id": ticket_id, "text": text, "status": "received", "events": []}
-
-
-def transition(state: dict[str, object], expected: str, target: str, node: str) -> dict[str, object]:
-    # TODO: 不原地修改；校验来源状态；记录 node、target、version。
+def initial_state(ticket_id: str, text: str, max_retries: int = 1) -> dict[str, object]:
+    # TODO: 定义可序列化状态、审批、重试和副作用字段。
     raise NotImplementedError
 
 
-def run_graph(state: dict[str, object], max_steps: int = 4) -> dict[str, object]:
-    # TODO: received -> classified -> retrieved -> drafted -> closed，并限制循环预算。
+class CheckpointStore:
+    def save(self, state: dict[str, object]) -> str:
+        # TODO: 深拷贝保存内容寻址 snapshot。
+        raise NotImplementedError
+
+    def load(self, checkpoint_id: str) -> dict[str, object]:
+        # TODO: 返回独立副本，支持进程重启后的恢复语义。
+        raise NotImplementedError
+
+
+def run_graph(state: dict, store: CheckpointStore, tools: object, *, approval_decision: str | None = None) -> dict:
+    # TODO: classify/retrieve/retry/draft/approval/execute/human_review；每步 checkpoint。
     raise NotImplementedError
 
 
 if __name__ == "__main__":
-    raise SystemExit("完成状态契约、条件路由、checkpoint 和终止预算")
+    raise SystemExit("完成超时重试、审批中断恢复和幂等副作用测试")

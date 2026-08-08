@@ -1,6 +1,6 @@
-# 第21课配套代码：显式售后状态图
+# 第21课配套代码：可恢复状态图
 
-本目录用不可变式状态更新模拟 LangGraph 核心思想，不依赖框架。每个节点只有一个责任，转换校验来源状态，事件与版本进入 checkpoint；关闭状态是显式终止条件，步数预算阻断意外循环。
+本目录实现真正可保存和加载的 checkpoint，并覆盖安全默认路由、工具超时有限重试、等待批准中断、恢复后执行、拒绝转人工及副作用幂等。不是只给最终状态计算一个哈希。
 
 ## 运行与测试
 
@@ -10,18 +10,18 @@ python3 solution.py
 python3 -m unittest -q test_solution.py
 ```
 
-预期输出见 `expected_output.json`：路径为 `classify -> retrieve -> draft -> close`，最终 `closed`，事件数和版本都为 4。
+稳定输出见 `expected_output.json`：第一次工具超时后重试成功，流程停在 approval checkpoint；从该 snapshot 恢复并批准后只产生一笔退款。未知意图安全进入 `human_review`。
 
 ## 代码—讲义对应
 
-- `initial_state`：可恢复事实，而非隐藏对话变量。
-- `_transition`：状态前置条件、幂等节点和事件记录。
-- `classify/retrieve/draft/close_case`：节点单一职责。
-- `run_graph`：显式边、终止条件和循环预算。
-- `checkpoint_id`：同一状态得到同一内容指纹。
+- `CheckpointStore`：内容寻址、深拷贝保存与恢复。
+- `classify/retrieve/draft`：条件路由、证据与审批中断。
+- `run_graph`：步数预算、每步 checkpoint 和安全未知状态。
+- `MockTools.execute_refund`：业务 operation ID 幂等；同一 pending checkpoint 重放仍只有一次副作用。
+- `apply_approval`：批准继续、拒绝转人工。
 
 ## 故障注入
 
-从 `received` 直接调用 `retrieve` 会得到 `INVALID_TRANSITION`；把 `max_steps` 改为 2 会得到 `STEP_BUDGET_EXCEEDED`；重复调用已完成的 `classify` 不会重复事件，展示幂等恢复语义。
+设置 `failures_before_success=1` 验证有限重试；设为 99 验证预算耗尽转人工；在 waiting approval 时模拟进程退出并从 store.load 恢复；对同一 checkpoint 批准两次，refund count 仍为 1。
 
-生产 checkpoint 还应保存外部副作用 ID 和并发版本，本例只覆盖本课可验证最小边界。
+内存 store 用于离线教学；生产需持久化数据库、乐观锁和事务性 outbox，但状态与测试不变量保持相同。
